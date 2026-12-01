@@ -76,4 +76,45 @@ describe("高中网课课程索引页面", () => {
     expect(screen.getByRole("link", { name: /数心引力.*打开百度网盘资料/ })).toBeVisible();
     expect(screen.queryByRole("link", { name: /数心引力.*打开夸克网盘资料/ })).not.toBeInTheDocument();
   });
+
+  it("清空搜索提交时同步移除 URL 中的 q 参数，且未匹配时不擅自跳离当前页", () => {
+    const onSearch = vi.fn();
+    render(<HighSchoolCoursesPage onSearch={onSearch} />);
+
+    const input = screen.getByLabelText("搜索高中课程或资料");
+    fireEvent.change(input, { target: { value: "胡源" } });
+    fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+    expect(window.location.search).toContain("q=%E8%83%A1%E6%BA%90");
+
+    fireEvent.change(input, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+    expect(window.location.search).toBe("?grade=%E9%AB%98%E4%BA%8C&subject=%E6%95%B0%E5%AD%A6");
+
+    fireEvent.change(input, { target: { value: "完全不存在的关键词xyz" } });
+    fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+    expect(onSearch).not.toHaveBeenCalled();
+    expect(screen.getByText("没有匹配的教师入口")).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: /去全站资料库搜索/ }));
+    expect(onSearch).toHaveBeenCalledWith("完全不存在的关键词xyz");
+  });
+
+  it("支持多词乱序检索、切换选项卡保留搜索词，并支持清空按钮与输入法保护", () => {
+    render(<HighSchoolCoursesPage onSearch={vi.fn()} />);
+
+    const input = screen.getByLabelText("搜索高中课程或资料");
+    fireEvent.change(input, { target: { value: "胡源 数学" } });
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229, isComposing: true });
+    expect(window.location.search).toBe("");
+
+    fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+    expect(screen.getByRole("link", { name: /胡源.*打开夸克网盘资料/ })).toBeVisible();
+
+    fireEvent.click(screen.getByRole("tab", { name: /高一/ }));
+    expect(input).toHaveValue("胡源 数学");
+
+    fireEvent.click(screen.getByRole("button", { name: "清空搜索" }));
+    expect(input).toHaveValue("");
+    expect(window.location.search).toBe("?grade=%E9%AB%98%E4%B8%80&subject=%E6%95%B0%E5%AD%A6");
+  });
 });

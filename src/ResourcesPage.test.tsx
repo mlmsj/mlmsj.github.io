@@ -687,8 +687,9 @@ describe("resource result state and metadata", () => {
     );
 
     expect(screen.getByRole("heading", { name: "搜索结果：作文素材（1）" })).toBeVisible();
-    expect(screen.getByText("【作文素材】")).toBeVisible();
-    expect(screen.getByRole("link", { name: "打开资料：【作文素材】" })).toHaveAttribute(
+    const folderLink = screen.getByRole("link", { name: "打开资料：【作文素材】" });
+    expect(folderLink).toHaveTextContent("【作文素材】");
+    expect(folderLink).toHaveAttribute(
       "href",
       "https://pan.quark.cn/s/282e888ce607",
     );
@@ -800,5 +801,78 @@ describe("resource result state and metadata", () => {
     expect(getResourceMetadataLabel({ fileType: "folder", sizeBytes: undefined })).toBe("文件夹");
     expect(getResourceMetadataLabel({ fileType: "  ", sizeBytes: undefined })).toBeNull();
     expect(getResourceMetadataLabel({ fileType: undefined, sizeBytes: -1 })).toBeNull();
+  });
+
+  it("hides result count while manifest is loading, syncs pagination to URL, deduplicates history, and highlights matches", async () => {
+    vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+    window.history.replaceState({}, "", "/resources");
+    const { unmount } = render(<ResourcesPage detail={vi.fn()} catalogPhase="loading" />);
+    expect(screen.getAllByText("资料统计中…").length).toBeGreaterThan(0);
+    unmount();
+
+    window.history.replaceState({}, "", "/resources?q=AI");
+    const loadingSearchView = render(<ResourcesPage detail={vi.fn()} catalogPhase="loading" />);
+
+    expect(screen.getByRole("heading", { name: "搜索结果：AI" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "搜索结果：AI（0）" })).not.toBeInTheDocument();
+    expect(screen.getByText("正在加载公开资料清单…")).toBeVisible();
+    loadingSearchView.unmount();
+
+    const manyResources: Resource[] = Array.from({ length: 25 }, (_, index) => ({
+      ...visibleResource,
+      id: `page-item-${index + 1}`,
+      title: `资料条目 ${index + 1}`,
+      categoryId: "stage-university",
+    }));
+    window.history.replaceState({}, "", "/resources?q=%E8%B5%84%E6%96%99");
+    const { container } = render(<ResourcesPage detail={vi.fn()} resourceValues={manyResources} />);
+
+    expect(container.querySelectorAll("mark.search-highlight").length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "下一页" }));
+    expect(window.location.search).toBe("?q=%E8%B5%84%E6%96%99&page=2");
+    expect(screen.getByText("第 2 页 · 共 25 个入口")).toBeVisible();
+
+    window.history.replaceState({}, "", "/resources?q=%E8%B5%84%E6%96%99&page=2");
+    fireEvent.popState(window);
+    await waitFor(() => expect(screen.getByText("第 2 页 · 共 25 个入口")).toBeVisible());
+
+    fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+    expect(window.location.search).toBe("?q=%E8%B5%84%E6%96%99");
+
+    const historyLengthBeforeDuplicate = window.history.length;
+    fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+    expect(window.history.length).toBe(historyLengthBeforeDuplicate);
+    expect(window.location.search).toBe("?q=%E8%B5%84%E6%96%99");
+
+    fireEvent.click(screen.getByRole("button", { name: "清空搜索" }));
+    expect(window.location.search).toBe("?view=all");
+    expect(screen.getByRole("heading", { name: "全部资料" })).toBeVisible();
+  });
+
+  it("ignores Enter during IME composition", () => {
+    window.history.replaceState({}, "", "/resources");
+    render(<ResourcesPage detail={vi.fn()} resourceValues={[visibleResource]} />);
+
+    const input = screen.getByRole("textbox", { name: "关键词" });
+    fireEvent.change(input, { target: { value: "可见" } });
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229, isComposing: true });
+
+    expect(window.location.search).toBe("");
+  });
+
+  it("matches 高等数学 when searching 高数 and highlights the matched title", () => {
+    window.history.replaceState({}, "", "/resources?q=%E9%AB%98%E6%95%B0");
+    const { container } = render(
+      <ResourcesPage
+        detail={vi.fn()}
+        folderResourceValues={CATEGORY_FOLDER_SEARCH_RESOURCES}
+      />,
+    );
+
+    const matchLink = screen.getByRole("link", { name: "打开资料：高等数学" });
+    expect(matchLink).toBeVisible();
+    expect(matchLink).toHaveTextContent("高等数学");
+    expect(container.querySelector("mark.search-highlight")?.textContent).toBe("高等数学");
   });
 });

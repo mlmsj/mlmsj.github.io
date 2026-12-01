@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { locationPathForAppPath } from "./routing";
 import {
   getPostgraduateSearchTarget,
@@ -10,6 +10,12 @@ import {
   searchPostgraduateCourses,
   type PostgraduateSubject,
 } from "./postgraduateCourseIndex";
+import {
+  HighlightText,
+  isImeComposingKeyEvent,
+  pushLocationIfChanged,
+  useSearchShortcut,
+} from "./searchUtils";
 
 const isPostgraduateSubject = (value: string | null): value is PostgraduateSubject =>
   value !== null && (POSTGRADUATE_SUBJECTS as readonly string[]).includes(value);
@@ -23,6 +29,8 @@ const readSelection = () => {
 };
 
 export function PostgraduateCoursesPage() {
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  useSearchShortcut(searchInputRef);
   const initial = readSelection();
   const [subject, setSubject] = useState<PostgraduateSubject>(initial.subject);
   const [query, setQuery] = useState(initial.query);
@@ -48,14 +56,23 @@ export function PostgraduateCoursesPage() {
     return target && target.subject !== subject ? target : null;
   }, [query, subject, visibleCourses.length]);
 
-  const selectSubject = (next: PostgraduateSubject, nextQuery = "") => {
+  const selectSubject = (next: PostgraduateSubject, nextQuery = query.trim()) => {
     const params = new URLSearchParams({ subject: next });
     if (nextQuery) params.set("q", nextQuery);
     const nextLocation = locationPathForAppPath(`${POSTGRADUATE_INDEX_META.canonicalRoute}?${params.toString()}`);
-    window.history.pushState({}, "", nextLocation);
+    pushLocationIfChanged(nextLocation);
     setSubject(next);
     setQuery(nextQuery);
     window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const clearSearch = () => {
+    setQuery("");
+    const params = new URLSearchParams({ subject });
+    pushLocationIfChanged(
+      locationPathForAppPath(`${POSTGRADUATE_INDEX_META.canonicalRoute}?${params.toString()}`),
+    );
+    searchInputRef.current?.focus();
   };
 
   const submitSearch = (event: FormEvent<HTMLFormElement>) => {
@@ -72,7 +89,7 @@ export function PostgraduateCoursesPage() {
     const params = new URLSearchParams({ subject: targetSubject });
     if (nextQuery) params.set("q", nextQuery);
     const nextLocation = locationPathForAppPath(`${POSTGRADUATE_INDEX_META.canonicalRoute}?${params.toString()}`);
-    window.history.pushState({}, "", nextLocation);
+    pushLocationIfChanged(nextLocation);
     setSubject(targetSubject);
     setQuery(nextQuery);
   };
@@ -95,11 +112,30 @@ export function PostgraduateCoursesPage() {
         <form className="resource-search postgraduate-course-search" onSubmit={submitSearch}>
           <span aria-hidden="true">⌕</span>
           <input
+            ref={searchInputRef}
             aria-label="搜索考研网课老师或机构"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && isImeComposingKeyEvent(event)) {
+                event.preventDefault();
+              } else if (event.key === "Escape") {
+                if (query) clearSearch();
+                else event.currentTarget.blur();
+              }
+            }}
             placeholder="搜索老师、机构或课程"
           />
+          {query.length > 0 && (
+            <button
+              type="button"
+              className="search-clear-button"
+              aria-label="清空搜索"
+              onClick={clearSearch}
+            >
+              ×
+            </button>
+          )}
           <button type="submit">搜索</button>
         </form>
       </header>
@@ -157,12 +193,15 @@ export function PostgraduateCoursesPage() {
                       href={course.shareUrl}
                       target="_blank"
                       rel="noreferrer"
+                      aria-label={`${postgraduateCourseDisplayName(course)}，考研${subject}，打开夸克网盘资料`}
                     >
                       <span className="postgraduate-resource-topline">
                         <small>{course.rawTitle.startsWith("00.") ? "资料目录" : "课程目录"}</small>
                         <em>夸克网盘 · 已整理</em>
                       </span>
-                      <strong>{postgraduateCourseDisplayName(course)}</strong>
+                      <strong>
+                        <HighlightText text={postgraduateCourseDisplayName(course)} query={query} />
+                      </strong>
                       <span className="postgraduate-resource-keywords">
                         {(course.keywords ?? [subject, postgraduateCourseDisplayName(course)]).slice(0, 3).map((keyword) => <i key={keyword}>{keyword}</i>)}
                       </span>
@@ -177,14 +216,27 @@ export function PostgraduateCoursesPage() {
                 <div className="postgraduate-resource-empty" role="status">
                   <strong>没有找到匹配的老师或机构</strong>
                   <p>可以试试输入姓名、平台或课程关键词。</p>
-                  {crossSubjectMatch && (
-                    <button
-                      type="button"
-                      className="back-button"
-                      onClick={() => selectSubject(crossSubjectMatch.subject, query.trim())}
-                    >
-                      在考研{crossSubjectMatch.subject}中找到 {crossSubjectMatch.matches.length} 个入口 →
-                    </button>
+                  {(crossSubjectMatch || query.trim()) && (
+                    <div className="course-empty-actions">
+                      {crossSubjectMatch && (
+                        <button
+                          type="button"
+                          className="back-button"
+                          onClick={() => selectSubject(crossSubjectMatch.subject, query.trim())}
+                        >
+                          在考研{crossSubjectMatch.subject}中找到 {crossSubjectMatch.matches.length} 个入口 →
+                        </button>
+                      )}
+                      {query.trim() && (
+                        <button
+                          type="button"
+                          className="back-button"
+                          onClick={clearSearch}
+                        >
+                          清空搜索
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
               )}

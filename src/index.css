@@ -5700,3 +5700,114 @@ footer {
     left: 15px;
   }
 }
+
+.resource-search button.search-clear-button {
+  flex: 0 0 auto;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  background: transparent;
+  color: #6b8470;
+  font-size: 18px;
+  line-height: 1;
+}
+.resource-search button.search-clear-button:hover,
+.resource-search button.search-clear-button:focus-visible {
+  background: #ebf2e6;
+  color: var(--forest);
+}
+mark.search-highlight {
+  padding: 0 2px;
+  border-radius: 4px;
+  background: #dfeed8;
+  color: inherit;
+}
+[data-theme="dark"] mark.search-highlight {
+  background: #355d3f;
+  color: #f3f9f2;
+}
+.resource-course-shortcuts {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 13px 16px;
+  border: 1px solid #d5e3d1;
+  border-radius: 13px;
+  background: #f4f8f0;
+}
+.resource-course-shortcuts > span {
+  color: #55745b;
+  font-size: 12px;
+  font-weight: 600;
+}
+.resource-course-shortcut-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.resource-course-shortcut-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid #c9dcc4;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  text-decoration: none;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.resource-course-shortcut-link:hover,
+.resource-course-shortcut-link:focus-visible {
+  border-color: var(--forest);
+  background: #e9f2e3;
+}
+.resource-course-shortcut-link strong {
+  font-weight: 600;
+}
+.resource-course-shortcut-link small {
+  color: var(--forest);
+  font-size: 12px;
+}
+.course-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.course-empty-actions .back-button {
+  margin-bottom: 0;
+  padding: 8px 14px;
+  border: 1px solid #c9dcc4;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--forest);
+  font-size: 13px;
+}
+.course-empty-actions .back-button:hover,
+.course-empty-actions .back-button:focus-visible {
+  border-color: var(--forest);
+  background: #e9f2e3;
+}
+@media (max-width: 800px) {
+  .resource-search button.search-clear-button {
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    min-height: 32px;
+    padding: 0;
+  }
+  .resource-course-shortcuts {
+    padding: 12px;
+  }
+  .resource-course-shortcut-link {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

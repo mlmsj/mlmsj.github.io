@@ -20,9 +20,12 @@ describe("高中网课关键词索引", () => {
     )).toBe(true);
   });
 
-  it("继续支持课程、年级、学科和教师关键词", () => {
+  it("继续支持课程、年级、学科和教师关键词，并支持多词乱序与全角空格", () => {
     expect(searchHighSchoolIndex("高一数学").courseMatches.length).toBeGreaterThan(0);
     expect(searchHighSchoolIndex("王子悦").teacherMatches.length).toBeGreaterThan(0);
     expect(searchHighSchoolIndex("高中英语").courseMatches.length).toBeGreaterThan(0);
+    expect(searchHighSchoolIndex("胡源 数学").teacherMatches.some((teacher) => teacher.displayName === "胡源")).toBe(true);
+    expect(searchHighSchoolIndex("数学 胡源").teacherMatches.some((teacher) => teacher.displayName === "胡源")).toBe(true);
+    expect(searchHighSchoolIndex("高一　数学").courseMatches.some((course) => course.grade === "高一" && course.subject === "数学")).toBe(true);
   });
 });

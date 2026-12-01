@@ -22,6 +22,18 @@ import {
 } from "./publicCatalog";
 import { categoryPathBrowseLocation, resourceFilterLocation } from "./categoryRouting";
 import { HIGH_SCHOOL_INDEX_META } from "./highSchoolCourseIndex";
+import { getHighSchoolSearchTarget, searchHighSchoolIndex } from "./highSchoolSearch";
+import {
+  getJuniorHighSearchTarget,
+  JUNIOR_HIGH_INDEX_META,
+} from "./juniorHighCourseIndex";
+import {
+  getPostgraduateSearchTarget,
+  POSTGRADUATE_COURSES_BY_SUBJECT,
+  POSTGRADUATE_INDEX_META,
+  POSTGRADUATE_SUBJECTS,
+  searchPostgraduateCourses,
+} from "./postgraduateCourseIndex";
 import { parseResourceFilterState } from "./resourceFiltering";
 import {
   compareCategoryPaths,
@@ -36,6 +48,12 @@ import {
   type Resource,
 } from "./resources";
 import { locationPathForAppPath } from "./routing";
+import {
+  HighlightText,
+  isImeComposingKeyEvent,
+  pushLocationIfChanged,
+  useSearchShortcut,
+} from "./searchUtils";
 
 const PAGE_SIZE = 20;
 const RESOURCE_STAGE_IDS = [
@@ -185,14 +203,29 @@ const shouldShowResults = (search: string) => {
   return params.has("q") || params.has("category") || params.get("view") === "all";
 };
 
+const parsePageParam = (search: string) => {
+  const raw = new URLSearchParams(search).get("page");
+  if (!raw) return 1;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : 1;
+};
+
 const navigateWithinApp = (location: string) => {
-  window.history.pushState({}, "", location);
-  window.dispatchEvent(new PopStateEvent("popstate"));
+  pushLocationIfChanged(location, { dispatchPopState: true });
+};
+
+type CourseShortcut = {
+  id: "high-school" | "junior-high" | "postgraduate";
+  label: string;
+  countText: string;
+  location: string;
+  onNavigate?: (location: string) => void;
 };
 
 const handleLinkClick = (
   event: MouseEvent<HTMLAnchorElement>,
   location: string,
+  navigate: (nextLocation: string) => void = navigateWithinApp,
 ) => {
   if (
     event.button === 0 &&
@@ -202,7 +235,7 @@ const handleLinkClick = (
     !event.altKey
   ) {
     event.preventDefault();
-    navigateWithinApp(location);
+    navigate(location);
   }
 };
 
@@ -215,8 +248,9 @@ export function ResourcesPage({
   catalogStatus = "",
   favoriteIds = [],
   onToggleFavorite,
-  onOpenJuniorHighSearch,
-  onOpenPostgraduateSearch,
+  onOpenHighSchoolCourses,
+  onOpenJuniorHighCourses,
+  onOpenPostgraduateCourses,
   focusSearchToken = 0,
 }: {
   detail: (resource: Resource) => void;
@@ -227,11 +261,13 @@ export function ResourcesPage({
   catalogStatus?: string;
   favoriteIds?: string[];
   onToggleFavorite?: (id: string) => void;
-  onOpenJuniorHighSearch?: (query: string) => boolean;
-  onOpenPostgraduateSearch?: (query: string) => boolean;
+  onOpenHighSchoolCourses?: (location: string) => void;
+  onOpenJuniorHighCourses?: (location: string) => void;
+  onOpenPostgraduateCourses?: (location: string) => void;
   focusSearchToken?: number;
 }) {
   const searchInputRef = useRef<HTMLInputElement>(null);
+  useSearchShortcut(searchInputRef);
   const [query, setQuery] = useState(
     () => new URLSearchParams(window.location.search).get("q") ?? "",
   );
@@ -241,7 +277,7 @@ export function ResourcesPage({
     }
   }, [focusSearchToken]);
   const [searchTerm, setSearchTerm] = useState(query);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(() => parsePageParam(window.location.search));
   const [resourceGroupExpansion, setResourceGroupExpansion] = useState<{
     key: string;
     ids: ReadonlySet<string>;
@@ -259,7 +295,7 @@ export function ResourcesPage({
     const nextQuery = params.get("q") ?? "";
     setQuery(nextQuery);
     setSearchTerm(nextQuery);
-    setPage(1);
+    setPage(parsePageParam(window.location.search));
     setShowResults(shouldShowResults(window.location.search));
   }, [categoryValues]);
 
@@ -278,13 +314,44 @@ export function ResourcesPage({
 
   const submitSearch = () => {
     const params = new URLSearchParams(window.location.search);
+    const hadQuery = params.has("q");
     const value = query.trim();
-    if (value && onOpenJuniorHighSearch?.(value)) return;
-    if (value && onOpenPostgraduateSearch?.(value)) return;
-    if (value) params.set("q", value);
-    else params.delete("q");
+    params.delete("page");
+    if (value) {
+      params.set("q", value);
+      params.delete("view");
+    } else {
+      params.delete("q");
+      if (hadQuery && !params.has("category")) {
+        params.set("view", "all");
+      }
+    }
     const suffix = params.toString() ? `?${params.toString()}` : "";
     navigateWithinApp(locationPathForAppPath(`/resources${suffix}`));
+  };
+
+  const handleClearSearch = () => {
+    setQuery("");
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("q") || params.has("page")) {
+      params.delete("q");
+      params.delete("page");
+      if (!params.has("category")) {
+        params.set("view", "all");
+      }
+      const suffix = params.toString() ? `?${params.toString()}` : "";
+      navigateWithinApp(locationPathForAppPath(`/resources${suffix}`));
+    }
+    searchInputRef.current?.focus();
+  };
+
+  const goToPage = (nextPage: number) => {
+    const params = new URLSearchParams(window.location.search);
+    if (nextPage <= 1) params.delete("page");
+    else params.set("page", String(nextPage));
+    const suffix = params.toString() ? `?${params.toString()}` : "";
+    navigateWithinApp(locationPathForAppPath(`/resources${suffix}`));
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const publicValues = useMemo(
@@ -348,9 +415,13 @@ export function ResourcesPage({
     [scopedAccessibleValues, searchTerm],
   );
 
-  const categoryPath = filterState.category
-    ? getCategoryPath(filterState.category.id, categoryValues)
-    : [];
+  const categoryPath = useMemo(
+    () =>
+      filterState.category
+        ? getCategoryPath(filterState.category.id, categoryValues)
+        : [],
+    [categoryValues, filterState.category],
+  );
   const orderedResources = useMemo(() => {
     if (!filterState.category) return filteredResources;
     const shouldSortNumberedWorkbooks = NUMERIC_WORKBOOK_CATEGORY_IDS.has(
@@ -393,9 +464,15 @@ export function ResourcesPage({
     [categoryValues, orderedResources],
   );
   const listTotal = resourceListEntries.length;
+  const totalPages = Math.max(1, Math.ceil(listTotal / PAGE_SIZE));
+  const effectivePage = Math.min(page, totalPages);
   const visibleResourceEntries = useMemo(
-    () => resourceListEntries.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
-    [page, resourceListEntries],
+    () =>
+      resourceListEntries.slice(
+        (effectivePage - 1) * PAGE_SIZE,
+        effectivePage * PAGE_SIZE,
+      ),
+    [effectivePage, resourceListEntries],
   );
   const expandableResourceGroupIds = useMemo(
     () =>
@@ -453,6 +530,101 @@ export function ResourcesPage({
     HIGH_SCHOOL_INDEX_META.formalCategoryId,
     categoryValues,
   );
+
+  const courseShortcuts = useMemo<CourseShortcut[]>(() => {
+    const trimmed = searchTerm.trim();
+    if (!trimmed) return [];
+
+    const stageIds = new Set(categoryPath.map((category) => category.id));
+    const hasStageScope = filterState.hasCategoryParameter;
+    const allowJunior = !hasStageScope || stageIds.has("stage-junior");
+    const allowSenior = !hasStageScope || stageIds.has("stage-senior");
+    const allowPostgraduate =
+      !hasStageScope ||
+      stageIds.has("stage-university") ||
+      stageIds.has("purpose-certification");
+
+    const shortcuts: CourseShortcut[] = [];
+
+    if (allowSenior) {
+      const highSchoolTarget = getHighSchoolSearchTarget(trimmed);
+      if (highSchoolTarget) {
+        const result = searchHighSchoolIndex(trimmed);
+        const teacherCount = new Set([
+          ...result.teacherMatches.map((teacher) => teacher.teacherKey),
+          ...result.resourceTeacherMatches.map((teacher) => teacher.teacherKey),
+        ]).size;
+        const count = teacherCount > 0 ? teacherCount : result.courseMatches.length;
+        const params = new URLSearchParams({
+          grade: highSchoolTarget.grade,
+          subject: highSchoolTarget.subject,
+          q: trimmed,
+        });
+        shortcuts.push({
+          id: "high-school",
+          label: `高中网课（${highSchoolTarget.grade} · ${highSchoolTarget.subject}）`,
+          countText: `${count} 个入口`,
+          location: locationPathForAppPath(
+            `${HIGH_SCHOOL_INDEX_META.canonicalRoute}?${params.toString()}`,
+          ),
+          onNavigate: onOpenHighSchoolCourses,
+        });
+      }
+    }
+
+    if (allowJunior) {
+      const juniorTarget = getJuniorHighSearchTarget(trimmed);
+      if (juniorTarget) {
+        const params = new URLSearchParams({
+          grade: juniorTarget.grade,
+          subject: juniorTarget.subject,
+          q: trimmed,
+        });
+        shortcuts.push({
+          id: "junior-high",
+          label: `初中网课（${juniorTarget.grade} · ${juniorTarget.subject}）`,
+          countText: `${juniorTarget.matches.length} 位老师`,
+          location: locationPathForAppPath(
+            `${JUNIOR_HIGH_INDEX_META.canonicalRoute}?${params.toString()}`,
+          ),
+          onNavigate: onOpenJuniorHighCourses,
+        });
+      }
+    }
+
+    if (allowPostgraduate) {
+      const postgraduateTarget = getPostgraduateSearchTarget(trimmed);
+      if (postgraduateTarget) {
+        const totalMatches = POSTGRADUATE_SUBJECTS.reduce(
+          (sum, subject) =>
+            sum + searchPostgraduateCourses(POSTGRADUATE_COURSES_BY_SUBJECT[subject], trimmed).length,
+          0,
+        );
+        const params = new URLSearchParams({
+          subject: postgraduateTarget.subject,
+          q: trimmed,
+        });
+        shortcuts.push({
+          id: "postgraduate",
+          label: `考研网课（${postgraduateTarget.subject}）`,
+          countText: `${totalMatches} 个入口`,
+          location: locationPathForAppPath(
+            `${POSTGRADUATE_INDEX_META.canonicalRoute}?${params.toString()}`,
+          ),
+          onNavigate: onOpenPostgraduateCourses,
+        });
+      }
+    }
+
+    return shortcuts;
+  }, [
+    categoryPath,
+    filterState.hasCategoryParameter,
+    onOpenHighSchoolCourses,
+    onOpenJuniorHighCourses,
+    onOpenPostgraduateCourses,
+    searchTerm,
+  ]);
 
   const toggleResourceGroup = (groupId: string) => {
     setResourceGroupExpansion((current) => {
@@ -530,14 +702,18 @@ export function ResourcesPage({
           )}
         </span>
         <span className="resource-item-title-row">
-          <strong>{resource.title}</strong>
+          <strong>
+            <HighlightText text={resource.title} query={searchTerm} />
+          </strong>
           {metadataLabel && (
             <small className="resource-metadata" aria-label={`文件信息：${metadataLabel}`}>
               {metadataLabel}
             </small>
           )}
         </span>
-        <em>{resource.description}</em>
+        <em>
+          <HighlightText text={resource.description} query={searchTerm} />
+        </em>
       </span>
     );
     const resourceTime = groupToggle ? (
@@ -626,7 +802,7 @@ export function ResourcesPage({
     nextIndex: number;
   }>((accumulator, entry) => {
     if (entry.kind === "resource") {
-      const displayIndex = String((page - 1) * PAGE_SIZE + accumulator.nextIndex + 1).padStart(2, "0");
+      const displayIndex = String((effectivePage - 1) * PAGE_SIZE + accumulator.nextIndex + 1).padStart(2, "0");
       return {
         items: [
           ...accumulator.items,
@@ -638,7 +814,7 @@ export function ResourcesPage({
 
     const isExpanded = expandedResourceGroups.has(entry.id);
     const parentPosition = accumulator.nextIndex + 1;
-    const parentIndex = String((page - 1) * PAGE_SIZE + parentPosition).padStart(2, "0");
+    const parentIndex = String((effectivePage - 1) * PAGE_SIZE + parentPosition).padStart(2, "0");
     const children = isExpanded
       ? entry.children.map((resource, childIndex) =>
           renderResourceItem(
@@ -691,9 +867,24 @@ export function ResourcesPage({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "Enter") submitSearch();
+            if (event.key === "Enter" && !isImeComposingKeyEvent(event)) {
+              submitSearch();
+            } else if (event.key === "Escape") {
+              if (query || searchTerm) handleClearSearch();
+              else event.currentTarget.blur();
+            }
           }}
         />
+        {query.length > 0 && (
+          <button
+            type="button"
+            className="search-clear-button"
+            aria-label="清空搜索"
+            onClick={handleClearSearch}
+          >
+            ×
+          </button>
+        )}
         <button type="button" onClick={submitSearch}>搜索</button>
       </div>
 
@@ -804,7 +995,9 @@ export function ResourcesPage({
               ? !filterState.category && !searchTerm.trim() && catalogPhase === "ready"
                 ? `共 ${total} 条`
                 : ""
-              : `${accessibleValues.length} 条公开资料`}
+              : catalogPhase === "loading"
+                ? "资料统计中…"
+                : `${accessibleValues.length} 条公开资料`}
           </span>
         </div>
 
@@ -822,14 +1015,43 @@ export function ResourcesPage({
               </div>
             ) : null}
 
+            {courseShortcuts.length > 0 && (
+              <aside className="resource-course-shortcuts" aria-label="相关网课专页入口">
+                <span>相关网课专页直达：</span>
+                <div className="resource-course-shortcut-list">
+                  {courseShortcuts.map((shortcut) => (
+                    <a
+                      key={shortcut.id}
+                      className="resource-course-shortcut-link"
+                      href={shortcut.location}
+                      onClick={(event) =>
+                        handleLinkClick(
+                          event,
+                          shortcut.location,
+                          shortcut.onNavigate ?? navigateWithinApp,
+                        )
+                      }
+                    >
+                      <strong>{shortcut.label}</strong>
+                      <small>{shortcut.countText} →</small>
+                    </a>
+                  ))}
+                </div>
+              </aside>
+            )}
+
             <div className="resource-results-head">
               <div>
                 <p className="kicker">{searchTerm.trim() || filterState.category ? "SEARCH RESULTS" : "COLLECTION"}</p>
                 <h3>
                   {searchTerm.trim()
-                    ? `搜索结果：${searchTerm.trim()}（${total}）`
+                    ? catalogPhase === "ready"
+                      ? `搜索结果：${searchTerm.trim()}（${total}）`
+                      : `搜索结果：${searchTerm.trim()}`
                     : filterState.category
-                      ? `${categoryPath.at(-1)?.name ?? "当前分类"}（${total}）`
+                      ? catalogPhase === "ready"
+                        ? `${categoryPath.at(-1)?.name ?? "当前分类"}（${total}）`
+                        : (categoryPath.at(-1)?.name ?? "当前分类")
                       : "全部资料"}
                 </h3>
               </div>
@@ -857,9 +1079,19 @@ export function ResourcesPage({
 
             {catalogPhase === "ready" && listTotal > 0 && (
               <nav className="resource-pagination" aria-label="公开资料分页">
-                <button disabled={page <= 1} onClick={() => setPage(page - 1)}>上一页</button>
-                <span>第 {page} 页 · 共 {listTotal} 个入口</span>
-                <button disabled={page * PAGE_SIZE >= listTotal} onClick={() => setPage(page + 1)}>下一页</button>
+                <button
+                  disabled={effectivePage <= 1}
+                  onClick={() => goToPage(effectivePage - 1)}
+                >
+                  上一页
+                </button>
+                <span>第 {effectivePage} 页 · 共 {listTotal} 个入口</span>
+                <button
+                  disabled={effectivePage * PAGE_SIZE >= listTotal}
+                  onClick={() => goToPage(effectivePage + 1)}
+                >
+                  下一页
+                </button>
               </nav>
             )}
           </div>

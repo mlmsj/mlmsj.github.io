@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { locationPathForAppPath } from "./routing";
 import {
   getHighSchoolCourse,
@@ -13,7 +13,16 @@ import {
   getHighSchoolTeachers,
   HIGH_SCHOOL_TEACHER_COUNT,
 } from "./highSchoolTeacherIndex";
-import { searchHighSchoolIndex } from "./highSchoolSearch";
+import {
+  getHighSchoolSearchTarget,
+  searchHighSchoolIndex,
+} from "./highSchoolSearch";
+import {
+  HighlightText,
+  isImeComposingKeyEvent,
+  pushLocationIfChanged,
+  useSearchShortcut,
+} from "./searchUtils";
 
 const isHighSchoolGrade = (value: string | null): value is HighSchoolGrade =>
   value !== null && (HIGH_SCHOOL_GRADES as readonly string[]).includes(value);
@@ -39,6 +48,8 @@ export function HighSchoolCoursesPage({
 }: {
   onSearch: (query: string) => void;
 }) {
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  useSearchShortcut(searchInputRef);
   const [selection, setSelection] = useState(readSelection);
   const [query, setQuery] = useState(readSearchQuery);
 
@@ -75,6 +86,18 @@ export function HighSchoolCoursesPage({
     );
   }, [allSelectedTeachers, query, searchMatches]);
 
+  const crossCourseMatch = useMemo(() => {
+    if (!query.trim() || selectedTeachers.length > 0) return null;
+    const target = getHighSchoolSearchTarget(query);
+    if (
+      !target ||
+      (target.grade === selection.grade && target.subject === selection.subject)
+    ) {
+      return null;
+    }
+    return target;
+  }, [query, selectedTeachers.length, selection.grade, selection.subject]);
+
   useEffect(() => {
     const onPopState = () => {
       setSelection(readSelection());
@@ -87,23 +110,49 @@ export function HighSchoolCoursesPage({
   const selectCourse = (
     grade: HighSchoolGrade,
     subject: HighSchoolSubject,
-    preserveQuery = false,
+    preserveQuery = true,
   ) => {
     const params = new URLSearchParams({ grade, subject });
     if (preserveQuery && query.trim()) params.set("q", query.trim());
     const nextLocation = locationPathForAppPath(
       `${HIGH_SCHOOL_INDEX_META.canonicalRoute}?${params.toString()}`,
     );
-    window.history.pushState({}, "", nextLocation);
+    pushLocationIfChanged(nextLocation);
     setSelection({ grade, subject });
     if (!preserveQuery) setQuery("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const clearSearch = () => {
+    setQuery("");
+    const params = new URLSearchParams({
+      grade: selection.grade,
+      subject: selection.subject,
+    });
+    pushLocationIfChanged(
+      locationPathForAppPath(
+        `${HIGH_SCHOOL_INDEX_META.canonicalRoute}?${params.toString()}`,
+      ),
+    );
+    searchInputRef.current?.focus();
+  };
+
   const submitSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const normalizedQuery = query.trim();
-    if (!normalizedQuery) return;
+    if (!normalizedQuery) {
+      const params = new URLSearchParams({
+        grade: selection.grade,
+        subject: selection.subject,
+      });
+      pushLocationIfChanged(
+        locationPathForAppPath(
+          `${HIGH_SCHOOL_INDEX_META.canonicalRoute}?${params.toString()}`,
+        ),
+      );
+      setQuery("");
+      return;
+    }
 
     const currentTeacherMatch = searchMatches.teacherMatches.find((teacher) =>
       teacher.grade === selection.grade && teacher.subject === selection.subject,
@@ -123,7 +172,18 @@ export function HighSchoolCoursesPage({
       selectCourse(match.grade, match.subject, true);
       return;
     }
-    onSearch(normalizedQuery);
+
+    const params = new URLSearchParams({
+      grade: selection.grade,
+      subject: selection.subject,
+      q: normalizedQuery,
+    });
+    pushLocationIfChanged(
+      locationPathForAppPath(
+        `${HIGH_SCHOOL_INDEX_META.canonicalRoute}?${params.toString()}`,
+      ),
+    );
+    setQuery(normalizedQuery);
   };
 
   return (
@@ -142,11 +202,30 @@ export function HighSchoolCoursesPage({
         <form className="resource-search senior-course-search" onSubmit={submitSearch}>
           <span aria-hidden="true">⌕</span>
           <input
+            ref={searchInputRef}
             aria-label="搜索高中课程或资料"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && isImeComposingKeyEvent(event)) {
+                event.preventDefault();
+              } else if (event.key === "Escape") {
+                if (query) clearSearch();
+                else event.currentTarget.blur();
+              }
+            }}
             placeholder="搜索课程、学科或教师"
           />
+          {query.length > 0 && (
+            <button
+              type="button"
+              className="search-clear-button"
+              aria-label="清空搜索"
+              onClick={clearSearch}
+            >
+              ×
+            </button>
+          )}
           <button type="submit">搜索</button>
         </form>
       </header>
@@ -235,7 +314,9 @@ export function HighSchoolCoursesPage({
                   </span>
                   <span className="senior-teacher-copy">
                     <span className="senior-teacher-course">{teacher.grade} · {teacher.subject}</span>
-                    <strong>{teacher.displayName}</strong>
+                    <strong>
+                      <HighlightText text={teacher.displayName} query={query} />
+                    </strong>
                     <span className="senior-teacher-links">
                       {teacher.deliveries.map((delivery) => {
                         const providerLabel = delivery.provider === "quark" ? "夸克网盘" : "百度网盘";
@@ -262,9 +343,36 @@ export function HighSchoolCoursesPage({
               <strong>{query.trim() ? "没有匹配的教师入口" : "当前学科暂无已发布教师入口"}</strong>
               <p>
                 {query.trim()
-                  ? "可以清空搜索词，或改用其他年级、学科继续查找。"
+                  ? "可以清空搜索词，切换其他年级或学科，或去全站资料库继续查找。"
                   : "候选资料仍处于隔离审核状态，不会出现在公开列表中。"}
               </p>
+              {query.trim() && (
+                <div className="course-empty-actions">
+                  {crossCourseMatch && (
+                    <button
+                      type="button"
+                      className="back-button"
+                      onClick={() => selectCourse(crossCourseMatch.grade, crossCourseMatch.subject, true)}
+                    >
+                      在 {crossCourseMatch.grade} · {crossCourseMatch.subject} 中查看匹配入口 →
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="back-button"
+                    onClick={clearSearch}
+                  >
+                    清空搜索
+                  </button>
+                  <button
+                    type="button"
+                    className="back-button"
+                    onClick={() => onSearch(query.trim())}
+                  >
+                    去全站资料库搜索「{query.trim()}」→
+                  </button>
+                </div>
+              )}
             </div>
           )}
           <p className="senior-course-note">

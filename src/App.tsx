@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import "./index.css";
 import "./Home.css";
 import { BookOpen, Files, Grid2X2, Image, ScanText, Search } from "lucide-react";
@@ -28,9 +28,11 @@ import { ResourcesPage } from "./ResourcesPage";
 import { HighSchoolCoursesPage } from "./HighSchoolCoursesPage";
 import { JuniorHighCoursesPage } from "./JuniorHighCoursesPage";
 import { PostgraduateCoursesPage } from "./PostgraduateCoursesPage";
-import { getHighSchoolSearchTarget } from "./highSchoolSearch";
-import { getJuniorHighSearchTarget } from "./juniorHighCourseIndex";
-import { getPostgraduateSearchTarget } from "./postgraduateCourseIndex";
+import {
+  isImeComposingKeyEvent,
+  pushLocationIfChanged,
+  useSearchShortcut,
+} from "./searchUtils";
 import { SkillGrowthPage } from "./SkillGrowthPage";
 import { MyPage } from "./MyPage";
 import { mySections, type MySection } from "./mySections";
@@ -218,64 +220,12 @@ function App() {
   const openLocation = (next: Page, nextLocation: string) => {
     setPage(next);
     setMobileOpen(false);
-    const currentLocation = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-    if (currentLocation !== nextLocation)
-      window.history.pushState({}, "", nextLocation);
+    pushLocationIfChanged(nextLocation);
     window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-  const openPostgraduateSearch = (value: string) => {
-    const query = value.trim();
-    if (!query) return false;
-
-    const target = getPostgraduateSearchTarget(query);
-    if (!target) return false;
-
-    const searchParams = new URLSearchParams({
-      subject: target.subject,
-      q: query,
-    });
-    openLocation(
-      "postgraduateCourses",
-      locationPathForAppPath(`/postgraduate/courses?${searchParams.toString()}`),
-    );
-    return true;
-  };
-  const openJuniorHighSearch = (value: string) => {
-    const query = value.trim();
-    if (!query) return false;
-
-    const target = getJuniorHighSearchTarget(query);
-    if (!target) return false;
-
-    const searchParams = new URLSearchParams({
-      grade: target.grade,
-      subject: target.subject,
-      q: query,
-    });
-    openLocation(
-      "juniorCourses",
-      locationPathForAppPath(`/junior-high/courses?${searchParams.toString()}`),
-    );
-    return true;
   };
   const search = (value: string) => {
     const query = value.trim();
     if (!query) return;
-    const highSchoolTarget = getHighSchoolSearchTarget(query);
-    if (highSchoolTarget) {
-      const searchParams = new URLSearchParams({
-        grade: highSchoolTarget.grade,
-        subject: highSchoolTarget.subject,
-        q: query,
-      });
-      openLocation(
-        "seniorCourses",
-        locationPathForAppPath(`/high-school/courses?${searchParams.toString()}`),
-      );
-      return;
-    }
-    if (openJuniorHighSearch(query)) return;
-    if (openPostgraduateSearch(query)) return;
     openLocation("resources", locationPathForAppPath(`/resources?q=${encodeURIComponent(query)}`));
   };
   const detail = (resource: Resource) => {
@@ -313,7 +263,27 @@ function App() {
             }
           />
         )}
-        {page === "resources" && <ResourcesPage resourceValues={resources} folderResourceValues={CATEGORY_FOLDER_SEARCH_RESOURCES} catalogPhase={catalog.phase} catalogStatus={catalog.status} detail={detail} favoriteIds={myData.favorites.map(item => item.id)} onToggleFavorite={toggleFavorite} onOpenJuniorHighSearch={openJuniorHighSearch} onOpenPostgraduateSearch={openPostgraduateSearch} focusSearchToken={searchFocusToken} />}
+        {page === "resources" && (
+          <ResourcesPage
+            resourceValues={resources}
+            folderResourceValues={CATEGORY_FOLDER_SEARCH_RESOURCES}
+            catalogPhase={catalog.phase}
+            catalogStatus={catalog.status}
+            detail={detail}
+            favoriteIds={myData.favorites.map((item) => item.id)}
+            onToggleFavorite={toggleFavorite}
+            onOpenHighSchoolCourses={(location) =>
+              openLocation("seniorCourses", locationPathForAppPath(location))
+            }
+            onOpenJuniorHighCourses={(location) =>
+              openLocation("juniorCourses", locationPathForAppPath(location))
+            }
+            onOpenPostgraduateCourses={(location) =>
+              openLocation("postgraduateCourses", locationPathForAppPath(location))
+            }
+            focusSearchToken={searchFocusToken}
+          />
+        )}
         {page === "juniorCourses" && <JuniorHighCoursesPage />}
         {page === "seniorCourses" && (
           <HighSchoolCoursesPage
@@ -456,6 +426,8 @@ function Home({
   resources: readonly Resource[];
 }) {
   const [query, setQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  useSearchShortcut(searchInputRef);
   const shortcuts = [
     { key: "ocr", title: "OCR 文字识别", description: "从图片和扫描件提取文字", Icon: ScanText },
     { key: "merge", title: "PDF 合并", description: "把零散资料整理成一份", Icon: Files },
@@ -468,10 +440,37 @@ function Home({
         <p className="home-eyebrow">LEARNING STARTS HERE</p>
         <h1 id="home-title">让学习，从这里开始</h1>
         <div className="home-search">
-            <Search size={22} aria-hidden="true" />
-            <input aria-label="搜索学习资料" placeholder="搜索课程或资料" value={query} onChange={event=>setQuery(event.target.value)} onKeyDown={event=>{if(event.key === "Enter") submitSearch();}} />
-            <button onClick={()=>submitSearch()}>搜索</button>
-          </div>
+          <Search size={22} aria-hidden="true" />
+          <input
+            ref={searchInputRef}
+            aria-label="搜索学习资料"
+            placeholder="搜索课程或资料"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !isImeComposingKeyEvent(event)) {
+                submitSearch();
+              } else if (event.key === "Escape") {
+                if (query) setQuery("");
+                else event.currentTarget.blur();
+              }
+            }}
+          />
+          {query.length > 0 && (
+            <button
+              type="button"
+              className="search-clear-button"
+              aria-label="清空搜索"
+              onClick={() => {
+                setQuery("");
+                searchInputRef.current?.focus();
+              }}
+            >
+              ×
+            </button>
+          )}
+          <button type="button" onClick={() => submitSearch()}>搜索</button>
+        </div>
         <div className="home-hot-search" aria-label="热门搜索">
           <span>热门搜索</span>
           <button type="button" onClick={() => go("seniorCourses")}>高中课程</button>

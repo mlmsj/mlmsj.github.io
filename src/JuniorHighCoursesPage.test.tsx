@@ -60,4 +60,28 @@ describe("junior-high course index", () => {
       `?grade=${encodeURIComponent("初三")}&subject=${encodeURIComponent("语文")}`,
     );
   });
+
+  it("supports clear button, tab query retention, cross-subject jump hint, and IME guard", () => {
+    render(<JuniorHighCoursesPage />);
+
+    const input = screen.getByRole("textbox", { name: "搜索初中网课老师" });
+    fireEvent.change(input, { target: { value: "张笑" } });
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229, isComposing: true });
+    expect(window.location.search).toBe("");
+
+    fireEvent.click(screen.getByRole("tab", { name: /初二/ }));
+    expect(input).toHaveValue("张笑");
+    expect(screen.getByText("没有找到匹配的老师")).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: /在 初三语文 中找到 1 位老师/ }));
+    expect(window.location.search).toBe(
+      `?grade=${encodeURIComponent("初三")}&subject=${encodeURIComponent("语文")}&q=${encodeURIComponent("张笑")}`,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "清空搜索" }));
+    expect(input).toHaveValue("");
+    expect(window.location.search).toBe(
+      `?grade=${encodeURIComponent("初三")}&subject=${encodeURIComponent("语文")}`,
+    );
+  });
 });

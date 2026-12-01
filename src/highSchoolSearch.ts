@@ -8,6 +8,11 @@ import {
   HIGH_SCHOOL_TEACHERS,
   type HighSchoolTeacher,
 } from "./highSchoolTeacherIndex";
+import {
+  matchesSearchFields,
+  normalizeSearchText,
+  tokenizeSearchQuery,
+} from "./searchUtils";
 
 export type HighSchoolSearchResult = {
   courseMatches: readonly HighSchoolCourse[];
@@ -18,17 +23,9 @@ export type HighSchoolSearchResult = {
 
 export type HighSchoolSearchTarget = Pick<HighSchoolTeacher, "grade" | "subject">;
 
-const normalize = (value: string) =>
-  value.trim().toLocaleLowerCase("zh-CN").replace(/\s+/g, " ");
-
-const compact = (value: string) =>
-  value.replace(/[\s|｜·/\\_()[\]【】（）《》「」“”‘’.,，。:：;；!?！？-]/g, "");
-
 const matchesText = (query: string, fields: readonly string[]) => {
-  const normalizedQuery = normalize(query);
-  if (!normalizedQuery) return false;
-  const text = normalize(fields.join(" "));
-  return text.includes(normalizedQuery) || compact(text).includes(compact(normalizedQuery));
+  if (tokenizeSearchQuery(query).length === 0) return false;
+  return matchesSearchFields(fields, query, { compactFallback: true });
 };
 
 const courseSearchFields = (course: HighSchoolCourse) => [
@@ -80,7 +77,7 @@ export const emptyHighSchoolSearchResult = (): HighSchoolSearchResult => ({
 });
 
 export const searchHighSchoolIndex = (query: string): HighSchoolSearchResult => {
-  if (!normalize(query)) return emptyHighSchoolSearchResult();
+  if (tokenizeSearchQuery(query).length === 0) return emptyHighSchoolSearchResult();
 
   const courseMatches = HIGH_SCHOOL_COURSE_INDEX.courses.filter((course) =>
     matchesText(query, courseSearchFields(course)),
@@ -109,13 +106,13 @@ export const getHighSchoolSearchTarget = (
   query: string,
 ): HighSchoolSearchTarget | null => {
   const result = searchHighSchoolIndex(query);
-  const normalizedQuery = normalize(query);
+  const normalizedQuery = normalizeSearchText(query);
   const exactTeacherMatch = [
     ...result.teacherMatches,
     ...result.resourceTeacherMatches,
   ].find((teacher) =>
     [teacher.displayName, teacher.rawDirectoryName].some(
-      (value) => normalize(value) === normalizedQuery,
+      (value) => normalizeSearchText(value) === normalizedQuery,
     ),
   );
   if (exactTeacherMatch) {

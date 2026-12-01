@@ -1,3 +1,9 @@
+import {
+  matchesSearchFields,
+  normalizeSearchText,
+  tokenizeSearchQuery,
+} from "./searchUtils";
+
 export type PostgraduateSubject = "英语" | "政治" | "数学" | "专业课" | "专四专八";
 
 export type PostgraduateCourse = {
@@ -210,13 +216,22 @@ export const searchPostgraduateCourses = (
   courses: readonly PostgraduateCourse[],
   query: string,
 ) => {
-  const normalizedQuery = query.trim().toLowerCase();
-  if (!normalizedQuery) return [...courses];
+  if (tokenizeSearchQuery(query).length === 0) return [...courses];
   return courses.filter((course) =>
-    [course.rawTitle, postgraduateCourseDisplayName(course), ...(course.keywords ?? [])]
-      .join(" ")
-      .toLowerCase()
-      .includes(normalizedQuery),
+    matchesSearchFields(
+      [
+        course.rawTitle,
+        postgraduateCourseDisplayName(course),
+        course.subject,
+        "考研",
+        "考研网课",
+        "夸克",
+        "夸克网盘",
+        ...(course.keywords ?? []),
+      ],
+      query,
+      { compactFallback: true },
+    ),
   );
 };
 
@@ -233,21 +248,21 @@ export type PostgraduateSearchTarget = {
 export const getPostgraduateSearchTarget = (
   query: string,
 ): PostgraduateSearchTarget | null => {
-  const normalizedQuery = query.trim().toLowerCase();
-  if (!normalizedQuery) return null;
+  if (tokenizeSearchQuery(query).length === 0) return null;
+  const normalizedQuery = normalizeSearchText(query);
 
   const candidates = POSTGRADUATE_SUBJECTS.map((subject) => ({
     subject,
     matches: searchPostgraduateCourses(
       POSTGRADUATE_COURSES_BY_SUBJECT[subject],
-      normalizedQuery,
+      query,
     ),
   })).filter((candidate) => candidate.matches.length > 0);
 
   if (candidates.length === 0) return null;
 
   const exactSubject = candidates.find(
-    (candidate) => candidate.subject.toLowerCase() === normalizedQuery,
+    (candidate) => normalizeSearchText(candidate.subject) === normalizedQuery,
   );
   if (exactSubject) return exactSubject;
 

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PostgraduateCoursesPage } from "./PostgraduateCoursesPage";
 
@@ -32,9 +32,9 @@ describe("postgraduate course pilot", () => {
 
     const cards = screen.getAllByRole("link");
     expect(cards).toHaveLength(3);
-    expect(within(cards[0]).getByText("王江涛新东方班")).toBeVisible();
-    expect(within(cards[1]).getByText("无忧计划新东方")).toBeVisible();
-    expect(within(cards[2]).getByText("直通车新东方班")).toBeVisible();
+    expect(cards[0]).toHaveTextContent("王江涛新东方班");
+    expect(cards[1]).toHaveTextContent("无忧计划新东方");
+    expect(cards[2]).toHaveTextContent("直通车新东方班");
   });
 
   it("switches to the next subject while keeping its own count and links", () => {
@@ -82,5 +82,26 @@ describe("postgraduate course pilot", () => {
     );
     expect(screen.getByRole("tab", { name: /英语/ })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("link", { name: /田静启航全程班/ })).toBeVisible();
+  });
+
+  it("supports multi-word search, highlight, clear button, tab query retention, and IME guard", () => {
+    const { container } = render(<PostgraduateCoursesPage />);
+
+    const input = screen.getByRole("textbox", { name: "搜索考研网课老师或机构" });
+    fireEvent.change(input, { target: { value: "王晶婷 2027" } });
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229, isComposing: true });
+    expect(window.location.search).toBe("?subject=%E8%8B%B1%E8%AF%AD");
+
+    expect(screen.getByRole("link", { name: /王晶婷英语全程/ })).toBeVisible();
+    expect(container.querySelector("mark.search-highlight")?.textContent).toBe("王晶婷");
+
+    fireEvent.click(screen.getByRole("tab", { name: /政治/ }));
+    expect(input).toHaveValue("王晶婷 2027");
+    expect(screen.getByRole("button", { name: /在考研英语中找到 1 个入口/ })).toBeVisible();
+
+    const clearButtons = screen.getAllByRole("button", { name: "清空搜索" });
+    fireEvent.click(clearButtons[0]);
+    expect(input).toHaveValue("");
+    expect(window.location.search).toBe("?subject=%E6%94%BF%E6%B2%BB");
   });
 });

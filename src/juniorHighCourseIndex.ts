@@ -1,3 +1,5 @@
+import { matchesSearchFields } from "./searchUtils";
+
 export const JUNIOR_HIGH_GRADES = ["初一", "初二", "初三"] as const;
 export type JuniorHighGrade = typeof JUNIOR_HIGH_GRADES[number];
 
@@ -355,27 +357,21 @@ export const getJuniorHighTeachers = (
 export const matchesJuniorHighTeacher = (
   entry: JuniorHighTeacherEntry,
   query: string,
-) => {
-  const normalizedQuery = query.trim().toLowerCase();
-  if (!normalizedQuery) return true;
-  const spacedHaystack = [
-    entry.teacher,
-    entry.courseTitle,
-    entry.grade,
-    entry.subject,
-    `${entry.grade}${entry.subject}`,
-    "初中网课",
-  ]
-    .join(" ")
-    .toLowerCase();
-  const compactHaystack = spacedHaystack.replace(/\s+/g, "");
-  const compactQuery = normalizedQuery.replace(/\s+/g, "");
-  if (spacedHaystack.includes(normalizedQuery) || compactHaystack.includes(compactQuery)) {
-    return true;
-  }
-  const tokens = normalizedQuery.split(/\s+/).filter(Boolean);
-  return tokens.length > 1 && tokens.every((token) => spacedHaystack.includes(token));
-};
+) =>
+  matchesSearchFields(
+    [
+      entry.teacher,
+      entry.courseTitle,
+      entry.grade,
+      entry.subject,
+      `${entry.grade}${entry.subject}`,
+      "初中网课",
+      "夸克",
+      "夸克网盘",
+    ],
+    query,
+    { compactFallback: true },
+  );
 
 export const searchJuniorHighTeachers = (query: string) => {
   const normalizedQuery = query.trim();

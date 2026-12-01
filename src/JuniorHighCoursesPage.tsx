@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { getCategoryFolderEntries } from "./categoryFolderPilot";
 import {
+  getJuniorHighSearchTarget,
   getJuniorHighSubjects,
   getJuniorHighTeachers,
   JUNIOR_HIGH_GRADES,
@@ -11,6 +12,12 @@ import {
   type JuniorHighSubject,
 } from "./juniorHighCourseIndex";
 import { locationPathForAppPath } from "./routing";
+import {
+  HighlightText,
+  isImeComposingKeyEvent,
+  pushLocationIfChanged,
+  useSearchShortcut,
+} from "./searchUtils";
 
 const isJuniorHighGrade = (value: string | null): value is JuniorHighGrade =>
   value !== null && (JUNIOR_HIGH_GRADES as readonly string[]).includes(value);
@@ -35,6 +42,8 @@ const readSelection = () => {
 const cleanDirectoryTitle = (title: string) => title.replace(/^\d+\./, "");
 
 export function JuniorHighCoursesPage() {
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  useSearchShortcut(searchInputRef);
   const initial = readSelection();
   const [grade, setGrade] = useState<JuniorHighGrade>(initial.grade);
   const [subject, setSubject] = useState<JuniorHighSubject>(initial.subject);
@@ -64,16 +73,24 @@ export function JuniorHighCoursesPage() {
     );
   }, [allTeachers, query]);
 
+  const crossTarget = useMemo(() => {
+    const normalizedQuery = query.trim();
+    if (!normalizedQuery || visibleTeachers.length > 0) return null;
+    const target = getJuniorHighSearchTarget(normalizedQuery);
+    if (!target || (target.grade === grade && target.subject === subject)) {
+      return null;
+    }
+    return target;
+  }, [grade, query, subject, visibleTeachers.length]);
+
   const navigateSelection = (
     nextGrade: JuniorHighGrade,
     nextSubject: JuniorHighSubject,
-    preserveQuery = false,
+    preserveQuery = true,
   ) => {
     const params = new URLSearchParams({ grade: nextGrade, subject: nextSubject });
     if (preserveQuery && query.trim()) params.set("q", query.trim());
-    window.history.pushState(
-      {},
-      "",
+    pushLocationIfChanged(
       locationPathForAppPath(`${JUNIOR_HIGH_INDEX_META.canonicalRoute}?${params.toString()}`),
     );
     setGrade(nextGrade);
@@ -83,16 +100,23 @@ export function JuniorHighCoursesPage() {
   };
 
   const selectGrade = (nextGrade: JuniorHighGrade) =>
-    navigateSelection(nextGrade, getJuniorHighSubjects(nextGrade)[0]);
+    navigateSelection(nextGrade, getJuniorHighSubjects(nextGrade)[0], true);
+
+  const clearSearch = () => {
+    setQuery("");
+    const params = new URLSearchParams({ grade, subject });
+    pushLocationIfChanged(
+      locationPathForAppPath(`${JUNIOR_HIGH_INDEX_META.canonicalRoute}?${params.toString()}`),
+    );
+    searchInputRef.current?.focus();
+  };
 
   const submitSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const normalizedQuery = query.trim();
     if (!normalizedQuery) {
       const params = new URLSearchParams({ grade, subject });
-      window.history.pushState(
-        {},
-        "",
+      pushLocationIfChanged(
         locationPathForAppPath(`${JUNIOR_HIGH_INDEX_META.canonicalRoute}?${params.toString()}`),
       );
       setQuery("");
@@ -104,9 +128,7 @@ export function JuniorHighCoursesPage() {
       return;
     }
     const params = new URLSearchParams({ grade, subject, q: normalizedQuery });
-    window.history.pushState(
-      {},
-      "",
+    pushLocationIfChanged(
       locationPathForAppPath(`${JUNIOR_HIGH_INDEX_META.canonicalRoute}?${params.toString()}`),
     );
     setQuery(normalizedQuery);
@@ -131,11 +153,30 @@ export function JuniorHighCoursesPage() {
         <form className="resource-search postgraduate-course-search" onSubmit={submitSearch}>
           <span aria-hidden="true">⌕</span>
           <input
+            ref={searchInputRef}
             aria-label="搜索初中网课老师"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && isImeComposingKeyEvent(event)) {
+                event.preventDefault();
+              } else if (event.key === "Escape") {
+                if (query) clearSearch();
+                else event.currentTarget.blur();
+              }
+            }}
             placeholder="搜索老师、年级或学科"
           />
+          {query.length > 0 && (
+            <button
+              type="button"
+              className="search-clear-button"
+              aria-label="清空搜索"
+              onClick={clearSearch}
+            >
+              ×
+            </button>
+          )}
           <button type="submit">搜索</button>
         </form>
       </header>
@@ -214,7 +255,9 @@ export function JuniorHighCoursesPage() {
                     <small>{entry.grade} · {entry.subject}</small>
                     <em>夸克网盘 · 已整理</em>
                   </span>
-                  <strong>{entry.teacher}</strong>
+                  <strong>
+                    <HighlightText text={entry.teacher} query={query} />
+                  </strong>
                   <span className="postgraduate-resource-keywords">
                     <i>{entry.grade}</i><i>{entry.subject}</i><i>老师课程</i>
                   </span>
@@ -229,6 +272,28 @@ export function JuniorHighCoursesPage() {
             <div className="postgraduate-resource-empty" role="status">
               <strong>没有找到匹配的老师</strong>
               <p>可以换一个姓名，或切换年级、学科继续查找。</p>
+              {(crossTarget || query.trim()) && (
+                <div className="course-empty-actions">
+                  {crossTarget && (
+                    <button
+                      type="button"
+                      className="back-button"
+                      onClick={() => navigateSelection(crossTarget.grade, crossTarget.subject, true)}
+                    >
+                      在 {crossTarget.grade}{crossTarget.subject} 中找到 {crossTarget.matches.length} 位老师 →
+                    </button>
+                  )}
+                  {query.trim() && (
+                    <button
+                      type="button"
+                      className="back-button"
+                      onClick={clearSearch}
+                    >
+                      清空搜索
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           )}
           <p className="postgraduate-course-note">

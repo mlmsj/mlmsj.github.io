@@ -2,6 +2,7 @@ import type {
   PublicAccessStatus,
   PublicManifestProvider,
 } from "./publicManifest";
+import { matchesSearchFields } from "./searchUtils";
 
 export type ResourceClassificationStatus = "classified" | "pending";
 export type ResourcePublicationStatus = "draft" | "published" | "withdrawn";
@@ -114,23 +115,35 @@ export function sortResourcesByUpdatedAt(values: readonly Resource[]): Resource[
     .map(({ resource }) => resource);
 }
 
-export function matchesResourceQuery(resource: Resource, query: string): boolean {
-  const normalized = query
-    .trim()
-    .toLocaleLowerCase("zh-CN")
-    .replace(/[，、；;|/]+/gu, " ")
-    .replace(/\s+/gu, " ");
-  if (!normalized) return true;
+const DELIVERY_PROVIDER_SEARCH_TERMS: Record<PublicManifestProvider, readonly string[]> = {
+  quark: ["quark", "夸克", "夸克网盘"],
+  baidu: ["baidu", "百度", "百度网盘"],
+};
 
-  const searchable = [
-    resource.title,
-    resource.description,
-    resource.tag,
-    ...(resource.keywords ?? []),
-  ]
-    .join(" ")
-    .toLocaleLowerCase("zh-CN");
-  return normalized.split(" ").every((term) => searchable.includes(term));
+export function matchesResourceQuery(resource: Resource, query: string): boolean {
+  const deliveries = [
+    ...(resource.delivery ? [resource.delivery] : []),
+    ...(resource.deliveries ?? []),
+  ];
+  const providerTerms = deliveries.flatMap(
+    (delivery) => DELIVERY_PROVIDER_SEARCH_TERMS[delivery.provider] ?? [],
+  );
+  const fileTypeLabel = resource.fileType
+    ? getResourceFileTypeLabel(resource.fileType)
+    : "";
+
+  return matchesSearchFields(
+    [
+      resource.title,
+      resource.description,
+      resource.tag,
+      resource.fileType,
+      fileTypeLabel,
+      ...providerTerms,
+      ...(resource.keywords ?? []),
+    ],
+    query,
+  );
 }
 
 export const resources: readonly Resource[] = [

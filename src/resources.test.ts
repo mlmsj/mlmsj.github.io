@@ -75,4 +75,31 @@ describe("resource migration contract", () => {
     expect(matchesResourceQuery(resource, "四级 / 冲刺班")).toBe(true);
     expect(matchesResourceQuery(resource, "阅读 冲刺班")).toBe(false);
   });
+
+  it("indexes fileType, delivery providers, full-width text, and Chinese colons", () => {
+    const resource = {
+      ...resources[1],
+      title: "AI：总目录",
+      description: "数字科技学习资料",
+      tag: "技能成长 / AI 与数字科技",
+      fileType: "PDF",
+      delivery: {
+        provider: "baidu" as const,
+        shareUrl: "https://pan.baidu.com/s/test",
+        accessStatus: "verified" as const,
+      },
+      deliveries: [
+        {
+          provider: "quark" as const,
+          shareUrl: "https://pan.quark.cn/s/test",
+          accessStatus: "verified" as const,
+        },
+      ],
+    };
+
+    expect(matchesResourceQuery(resource, "ＡＩ：总目录")).toBe(true);
+    expect(matchesResourceQuery(resource, "pdf")).toBe(true);
+    expect(matchesResourceQuery(resource, "百度")).toBe(true);
+    expect(matchesResourceQuery(resource, "夸克")).toBe(true);
+  });
 });

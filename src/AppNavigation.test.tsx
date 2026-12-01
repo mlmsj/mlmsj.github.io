@@ -92,10 +92,10 @@ describe("home category navigation", () => {
   });
 
   it.each([
-    ["李政", "高二", "化学"],
-    ["数学", "高一", "数学"],
-    ["英语", "高一", "英语"],
-  ])("routes home search %s into the high-school course index", (query, grade, subject) => {
+    ["李政", "高中网课（高二 · 化学）", "/high-school/courses", "grade=%E9%AB%98%E4%BA%8C&subject=%E5%8C%96%E5%AD%A6&q=%E6%9D%8E%E6%94%BF"],
+    ["数学", "高中网课（高一 · 数学）", "/high-school/courses", "grade=%E9%AB%98%E4%B8%80&subject=%E6%95%B0%E5%AD%A6&q=%E6%95%B0%E5%AD%A6"],
+    ["英语", "高中网课（高一 · 英语）", "/high-school/courses", "grade=%E9%AB%98%E4%B8%80&subject=%E8%8B%B1%E8%AF%AD&q=%E8%8B%B1%E8%AF%AD"],
+  ])("routes home search %s to /resources with a non-blocking shortcut to high-school courses", (query, shortcutLabel, targetPath, targetSearch) => {
     render(<App />);
 
     fireEvent.change(screen.getByRole("textbox", { name: "搜索学习资料" }), {
@@ -104,14 +104,18 @@ describe("home category navigation", () => {
     const homeSearch = screen.getByRole("textbox", { name: "搜索学习资料" }).parentElement;
     fireEvent.click(within(homeSearch!).getByRole("button", { name: "搜索" }));
 
-    expect(window.location.pathname).toBe("/high-school/courses");
-    expect(window.location.search).toBe(
-      `?grade=${encodeURIComponent(grade)}&subject=${encodeURIComponent(subject)}&q=${encodeURIComponent(query)}`,
-    );
+    expect(window.location.pathname).toBe("/resources");
+    expect(window.location.search).toBe(`?q=${encodeURIComponent(query)}`);
+
+    const shortcuts = screen.getByRole("complementary", { name: "相关网课专页入口" });
+    fireEvent.click(within(shortcuts).getByRole("link", { name: new RegExp(shortcutLabel) }));
+
+    expect(window.location.pathname).toBe(targetPath);
+    expect(window.location.search).toBe(`?${targetSearch}`);
     expect(screen.getByRole("heading", { name: "高中网课" })).toBeVisible();
   });
 
-  it("routes a postgraduate teacher search from the homepage to the matching subject", () => {
+  it("routes a postgraduate search to /resources and opens matching postgraduate courses via shortcut", () => {
     render(<App />);
 
     fireEvent.change(screen.getByRole("textbox", { name: "搜索学习资料" }), {
@@ -119,6 +123,12 @@ describe("home category navigation", () => {
     });
     const homeSearch = screen.getByRole("textbox", { name: "搜索学习资料" }).parentElement;
     fireEvent.click(within(homeSearch!).getByRole("button", { name: "搜索" }));
+
+    expect(window.location.pathname).toBe("/resources");
+    expect(window.location.search).toBe("?q=%E7%94%B0%E9%9D%99");
+
+    const shortcuts = screen.getByRole("complementary", { name: "相关网课专页入口" });
+    fireEvent.click(within(shortcuts).getByRole("link", { name: /考研网课（英语）/ }));
 
     expect(window.location.pathname).toBe("/postgraduate/courses");
     expect(window.location.search).toBe(
@@ -128,7 +138,7 @@ describe("home category navigation", () => {
     expect(screen.getByRole("link", { name: /田静启航全程班/ })).toBeVisible();
   });
 
-  it("routes a junior-high teacher search from the homepage to the matching grade and subject", () => {
+  it("routes a junior-high search to /resources and opens matching junior-high courses via shortcut", () => {
     render(<App />);
 
     fireEvent.change(screen.getByRole("textbox", { name: "搜索学习资料" }), {
@@ -136,6 +146,12 @@ describe("home category navigation", () => {
     });
     const homeSearch = screen.getByRole("textbox", { name: "搜索学习资料" }).parentElement;
     fireEvent.click(within(homeSearch!).getByRole("button", { name: "搜索" }));
+
+    expect(window.location.pathname).toBe("/resources");
+    expect(window.location.search).toBe("?q=%E5%BC%A0%E7%AC%91");
+
+    const shortcuts = screen.getByRole("complementary", { name: "相关网课专页入口" });
+    fireEvent.click(within(shortcuts).getByRole("link", { name: /初中网课（初三 · 语文）/ }));
 
     expect(window.location.pathname).toBe("/junior-high/courses");
     expect(window.location.search).toBe(
@@ -157,22 +173,24 @@ describe("home category navigation", () => {
     expect(window.location.search).toBe("?q=%E4%BD%9C%E6%96%87%E7%B4%A0%E6%9D%90");
   });
 
-  it("keeps the same postgraduate route when the library search finds a teacher", () => {
-    window.history.replaceState({}, "", "/resources");
+  it("keeps searching within /resources without hijacking when category filter is active", () => {
+    window.history.replaceState({}, "", "/resources?category=stage-university");
     render(<App />);
 
     fireEvent.change(screen.getByRole("textbox", { name: "关键词" }), {
-      target: { value: "田静" },
+      target: { value: "专业" },
     });
     const resourceSearch = screen.getByRole("textbox", { name: "关键词" }).parentElement;
     fireEvent.click(within(resourceSearch!).getByRole("button", { name: "搜索" }));
 
-    expect(window.location.pathname).toBe("/postgraduate/courses");
-    expect(window.location.search).toContain("q=%E7%94%B0%E9%9D%99");
-    expect(screen.getByRole("link", { name: /田静启航全程班/ })).toBeVisible();
+    expect(window.location.pathname).toBe("/resources");
+    expect(window.location.search).toBe("?category=stage-university&q=%E4%B8%93%E4%B8%9A");
+    const shortcuts = screen.getByRole("complementary", { name: "相关网课专页入口" });
+    expect(within(shortcuts).getByRole("link", { name: /考研网课（专业课）/ })).toBeVisible();
+    expect(within(shortcuts).queryByRole("link", { name: /初中网课/ })).not.toBeInTheDocument();
   });
 
-  it("keeps the same junior-high route when the library search finds a teacher", () => {
+  it("provides non-blocking shortcuts when library search matches teacher names", () => {
     window.history.replaceState({}, "", "/resources");
     render(<App />);
 
@@ -181,6 +199,11 @@ describe("home category navigation", () => {
     });
     const resourceSearch = screen.getByRole("textbox", { name: "关键词" }).parentElement;
     fireEvent.click(within(resourceSearch!).getByRole("button", { name: "搜索" }));
+
+    expect(window.location.pathname).toBe("/resources");
+    expect(window.location.search).toBe("?q=%E5%BC%A0%E7%AC%91");
+    const shortcuts = screen.getByRole("complementary", { name: "相关网课专页入口" });
+    fireEvent.click(within(shortcuts).getByRole("link", { name: /初中网课（初三 · 语文）/ }));
 
     expect(window.location.pathname).toBe("/junior-high/courses");
     expect(window.location.search).toContain("q=%E5%BC%A0%E7%AC%91");
