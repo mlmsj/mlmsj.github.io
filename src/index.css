@@ -5811,3 +5811,95 @@ mark.search-highlight {
     justify-content: space-between;
   }
 }
+
+.resource-course-clear-btn {
+  flex: 0 0 auto;
+  padding: 6px 14px;
+  border: 1px solid #d5e3d1;
+  border-radius: 999px;
+  background: #ebf2e6;
+  color: var(--resource-main, var(--forest));
+  font-size: 12px;
+  white-space: nowrap;
+}
+.resource-course-clear-btn:hover,
+.resource-course-clear-btn:focus-visible {
+  border-color: var(--forest);
+  background: #dfeed8;
+}
+.resource-course-match-panel {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid #d5e3d1;
+  border-radius: 14px;
+  background: var(--resource-card, var(--paper));
+}
+.resource-course-match-panel > p {
+  margin: 0;
+  color: #5f7a64;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.resource-course-match-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.resource-course-match-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 15px;
+  border: 1px solid #c9dcc4;
+  border-radius: 12px;
+  background: #fbfdf8;
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.resource-course-match-card:hover,
+.resource-course-match-card:focus-visible {
+  border-color: var(--forest);
+  background: #eef5e8;
+}
+.resource-course-match-copy {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.resource-course-match-stage {
+  color: #6b8470;
+  font-size: 11px;
+}
+.resource-course-match-card strong {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.resource-course-match-detail {
+  color: #5c7861;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.resource-course-match-card small {
+  flex: 0 0 auto;
+  color: var(--forest);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (max-width: 800px) {
+  .resource-course-clear-btn {
+    margin-top: 4px;
+  }
+  .resource-course-match-panel {
+    padding: 14px;
+  }
+  .resource-course-match-grid {
+    grid-template-columns: 1fr;
+  }
+}

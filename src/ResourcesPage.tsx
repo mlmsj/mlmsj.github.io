@@ -21,10 +21,14 @@ import {
   type PublicCatalogPhase,
 } from "./publicCatalog";
 import { categoryPathBrowseLocation, resourceFilterLocation } from "./categoryRouting";
-import { HIGH_SCHOOL_INDEX_META } from "./highSchoolCourseIndex";
+import {
+  HIGH_SCHOOL_GRADES,
+  HIGH_SCHOOL_INDEX_META,
+} from "./highSchoolCourseIndex";
 import { getHighSchoolSearchTarget, searchHighSchoolIndex } from "./highSchoolSearch";
 import {
   getJuniorHighSearchTarget,
+  JUNIOR_HIGH_GRADES,
   JUNIOR_HIGH_INDEX_META,
 } from "./juniorHighCourseIndex";
 import {
@@ -32,6 +36,7 @@ import {
   POSTGRADUATE_COURSES_BY_SUBJECT,
   POSTGRADUATE_INDEX_META,
   POSTGRADUATE_SUBJECTS,
+  postgraduateCourseDisplayName,
   searchPostgraduateCourses,
 } from "./postgraduateCourseIndex";
 import { parseResourceFilterState } from "./resourceFiltering";
@@ -218,6 +223,15 @@ type CourseShortcut = {
   id: "high-school" | "junior-high" | "postgraduate";
   label: string;
   countText: string;
+  location: string;
+  onNavigate?: (location: string) => void;
+};
+
+type CourseDetailShortcut = {
+  id: string;
+  stageLabel: string;
+  label: string;
+  detailText: string;
   location: string;
   onNavigate?: (location: string) => void;
 };
@@ -531,9 +545,19 @@ export function ResourcesPage({
     categoryValues,
   );
 
-  const courseShortcuts = useMemo<CourseShortcut[]>(() => {
+  const {
+    courseShortcuts,
+    courseDetailShortcuts,
+    courseMatchTotalCount,
+  } = useMemo(() => {
     const trimmed = searchTerm.trim();
-    if (!trimmed) return [];
+    if (!trimmed) {
+      return {
+        courseShortcuts: [] as CourseShortcut[],
+        courseDetailShortcuts: [] as CourseDetailShortcut[],
+        courseMatchTotalCount: 0,
+      };
+    }
 
     const stageIds = new Set(categoryPath.map((category) => category.id));
     const hasStageScope = filterState.hasCategoryParameter;
@@ -545,61 +569,173 @@ export function ResourcesPage({
       stageIds.has("purpose-certification");
 
     const shortcuts: CourseShortcut[] = [];
+    const detailShortcuts: CourseDetailShortcut[] = [];
+    let totalCount = 0;
 
     if (allowSenior) {
       const highSchoolTarget = getHighSchoolSearchTarget(trimmed);
       if (highSchoolTarget) {
         const result = searchHighSchoolIndex(trimmed);
-        const teacherCount = new Set([
-          ...result.teacherMatches.map((teacher) => teacher.teacherKey),
-          ...result.resourceTeacherMatches.map((teacher) => teacher.teacherKey),
-        ]).size;
-        const count = teacherCount > 0 ? teacherCount : result.courseMatches.length;
+        const teacherMap = new Map(
+          [...result.teacherMatches, ...result.resourceTeacherMatches].map((teacher) => [
+            teacher.teacherKey,
+            teacher,
+          ]),
+        );
+        const teachers = Array.from(teacherMap.values());
+        const count = teachers.length > 0 ? teachers.length : result.courseMatches.length;
+        totalCount += count;
+
         const params = new URLSearchParams({
           grade: highSchoolTarget.grade,
           subject: highSchoolTarget.subject,
           q: trimmed,
         });
+        const summaryLocation = locationPathForAppPath(
+          `${HIGH_SCHOOL_INDEX_META.canonicalRoute}?${params.toString()}`,
+        );
         shortcuts.push({
           id: "high-school",
           label: `高中网课（${highSchoolTarget.grade} · ${highSchoolTarget.subject}）`,
           countText: `${count} 个入口`,
-          location: locationPathForAppPath(
-            `${HIGH_SCHOOL_INDEX_META.canonicalRoute}?${params.toString()}`,
-          ),
+          location: summaryLocation,
           onNavigate: onOpenHighSchoolCourses,
         });
+
+        const grouped = new Map<string, { grade: string; subject: string; names: string[] }>();
+        for (const teacher of teachers) {
+          const key = `${teacher.grade}::${teacher.subject}`;
+          const existing = grouped.get(key) ?? {
+            grade: teacher.grade,
+            subject: teacher.subject,
+            names: [],
+          };
+          existing.names.push(teacher.displayName);
+          grouped.set(key, existing);
+        }
+        const groups = Array.from(grouped.entries()).sort(([, left], [, right]) => {
+          const gradeDiff =
+            HIGH_SCHOOL_GRADES.indexOf(left.grade as (typeof HIGH_SCHOOL_GRADES)[number]) -
+            HIGH_SCHOOL_GRADES.indexOf(right.grade as (typeof HIGH_SCHOOL_GRADES)[number]);
+          return gradeDiff !== 0 ? gradeDiff : left.subject.localeCompare(right.subject, "zh-CN");
+        });
+
+        if (groups.length > 0 && groups.length <= 6) {
+          for (const [key, group] of groups) {
+            const groupParams = new URLSearchParams({
+              grade: group.grade,
+              subject: group.subject,
+              q: trimmed,
+            });
+            detailShortcuts.push({
+              id: `hs-${key}`,
+              stageLabel: "高中网课",
+              label: `高中网课（${group.grade} · ${group.subject}）`,
+              detailText:
+                group.names.length <= 2
+                  ? group.names.join("、")
+                  : `${group.names.length} 位老师入口`,
+              location: locationPathForAppPath(
+                `${HIGH_SCHOOL_INDEX_META.canonicalRoute}?${groupParams.toString()}`,
+              ),
+              onNavigate: onOpenHighSchoolCourses,
+            });
+          }
+        } else {
+          detailShortcuts.push({
+            id: "hs-summary",
+            stageLabel: "高中网课",
+            label: `高中网课（${highSchoolTarget.grade} · ${highSchoolTarget.subject}）`,
+            detailText: `${count} 个课程与教师入口`,
+            location: summaryLocation,
+            onNavigate: onOpenHighSchoolCourses,
+          });
+        }
       }
     }
 
     if (allowJunior) {
       const juniorTarget = getJuniorHighSearchTarget(trimmed);
       if (juniorTarget) {
+        totalCount += juniorTarget.matches.length;
         const params = new URLSearchParams({
           grade: juniorTarget.grade,
           subject: juniorTarget.subject,
           q: trimmed,
         });
+        const summaryLocation = locationPathForAppPath(
+          `${JUNIOR_HIGH_INDEX_META.canonicalRoute}?${params.toString()}`,
+        );
         shortcuts.push({
           id: "junior-high",
           label: `初中网课（${juniorTarget.grade} · ${juniorTarget.subject}）`,
           countText: `${juniorTarget.matches.length} 位老师`,
-          location: locationPathForAppPath(
-            `${JUNIOR_HIGH_INDEX_META.canonicalRoute}?${params.toString()}`,
-          ),
+          location: summaryLocation,
           onNavigate: onOpenJuniorHighCourses,
         });
+
+        const grouped = new Map<string, { grade: string; subject: string; names: string[] }>();
+        for (const teacher of juniorTarget.matches) {
+          const key = `${teacher.grade}::${teacher.subject}`;
+          const existing = grouped.get(key) ?? {
+            grade: teacher.grade,
+            subject: teacher.subject,
+            names: [],
+          };
+          existing.names.push(teacher.teacher);
+          grouped.set(key, existing);
+        }
+        const groups = Array.from(grouped.entries()).sort(([, left], [, right]) => {
+          const gradeDiff =
+            JUNIOR_HIGH_GRADES.indexOf(left.grade as (typeof JUNIOR_HIGH_GRADES)[number]) -
+            JUNIOR_HIGH_GRADES.indexOf(right.grade as (typeof JUNIOR_HIGH_GRADES)[number]);
+          return gradeDiff !== 0 ? gradeDiff : left.subject.localeCompare(right.subject, "zh-CN");
+        });
+
+        if (groups.length > 0 && groups.length <= 6) {
+          for (const [key, group] of groups) {
+            const groupParams = new URLSearchParams({
+              grade: group.grade,
+              subject: group.subject,
+              q: trimmed,
+            });
+            detailShortcuts.push({
+              id: `jh-${key}`,
+              stageLabel: "初中网课",
+              label: `初中网课（${group.grade} · ${group.subject}）`,
+              detailText:
+                group.names.length <= 2
+                  ? group.names.join("、")
+                  : `${group.names.length} 位老师`,
+              location: locationPathForAppPath(
+                `${JUNIOR_HIGH_INDEX_META.canonicalRoute}?${groupParams.toString()}`,
+              ),
+              onNavigate: onOpenJuniorHighCourses,
+            });
+          }
+        } else {
+          detailShortcuts.push({
+            id: "jh-summary",
+            stageLabel: "初中网课",
+            label: `初中网课（${juniorTarget.grade} · ${juniorTarget.subject}）`,
+            detailText: `${juniorTarget.matches.length} 位老师`,
+            location: summaryLocation,
+            onNavigate: onOpenJuniorHighCourses,
+          });
+        }
       }
     }
 
     if (allowPostgraduate) {
       const postgraduateTarget = getPostgraduateSearchTarget(trimmed);
       if (postgraduateTarget) {
-        const totalMatches = POSTGRADUATE_SUBJECTS.reduce(
-          (sum, subject) =>
-            sum + searchPostgraduateCourses(POSTGRADUATE_COURSES_BY_SUBJECT[subject], trimmed).length,
-          0,
-        );
+        const subjectGroups = POSTGRADUATE_SUBJECTS.map((subject) => ({
+          subject,
+          matches: searchPostgraduateCourses(POSTGRADUATE_COURSES_BY_SUBJECT[subject], trimmed),
+        })).filter((group) => group.matches.length > 0);
+        const totalMatches = subjectGroups.reduce((sum, group) => sum + group.matches.length, 0);
+        totalCount += totalMatches;
+
         const params = new URLSearchParams({
           subject: postgraduateTarget.subject,
           q: trimmed,
@@ -613,10 +749,34 @@ export function ResourcesPage({
           ),
           onNavigate: onOpenPostgraduateCourses,
         });
+
+        for (const group of subjectGroups) {
+          const groupParams = new URLSearchParams({
+            subject: group.subject,
+            q: trimmed,
+          });
+          detailShortcuts.push({
+            id: `pg-${group.subject}`,
+            stageLabel: "考研网课",
+            label: `考研网课（${group.subject}）`,
+            detailText:
+              group.matches.length <= 2
+                ? group.matches.map(postgraduateCourseDisplayName).join("、")
+                : `${group.matches.length} 个入口`,
+            location: locationPathForAppPath(
+              `${POSTGRADUATE_INDEX_META.canonicalRoute}?${groupParams.toString()}`,
+            ),
+            onNavigate: onOpenPostgraduateCourses,
+          });
+        }
       }
     }
 
-    return shortcuts;
+    return {
+      courseShortcuts: shortcuts,
+      courseDetailShortcuts: detailShortcuts,
+      courseMatchTotalCount: totalCount,
+    };
   }, [
     categoryPath,
     filterState.hasCategoryParameter,
@@ -625,6 +785,12 @@ export function ResourcesPage({
     onOpenPostgraduateCourses,
     searchTerm,
   ]);
+
+  const isCourseOnlyMatch =
+    catalogPhase === "ready" &&
+    total === 0 &&
+    searchTerm.trim().length > 0 &&
+    courseDetailShortcuts.length > 0;
 
   const toggleResourceGroup = (groupId: string) => {
     setResourceGroupExpansion((current) => {
@@ -1015,7 +1181,7 @@ export function ResourcesPage({
               </div>
             ) : null}
 
-            {courseShortcuts.length > 0 && (
+            {courseShortcuts.length > 0 && !isCourseOnlyMatch && (
               <aside className="resource-course-shortcuts" aria-label="相关网课专页入口">
                 <span>相关网课专页直达：</span>
                 <div className="resource-course-shortcut-list">
@@ -1042,19 +1208,36 @@ export function ResourcesPage({
 
             <div className="resource-results-head">
               <div>
-                <p className="kicker">{searchTerm.trim() || filterState.category ? "SEARCH RESULTS" : "COLLECTION"}</p>
+                <p className="kicker">
+                  {isCourseOnlyMatch
+                    ? "COURSE INDEX MATCHES"
+                    : searchTerm.trim() || filterState.category
+                      ? "SEARCH RESULTS"
+                      : "COLLECTION"}
+                </p>
                 <h3>
-                  {searchTerm.trim()
-                    ? catalogPhase === "ready"
-                      ? `搜索结果：${searchTerm.trim()}（${total}）`
-                      : `搜索结果：${searchTerm.trim()}`
-                    : filterState.category
+                  {isCourseOnlyMatch
+                    ? `在网课专页中找到「${searchTerm.trim()}」相关入口（${courseMatchTotalCount}）`
+                    : searchTerm.trim()
                       ? catalogPhase === "ready"
-                        ? `${categoryPath.at(-1)?.name ?? "当前分类"}（${total}）`
-                        : (categoryPath.at(-1)?.name ?? "当前分类")
-                      : "全部资料"}
+                        ? `搜索结果：${searchTerm.trim()}（${total}）`
+                        : `搜索结果：${searchTerm.trim()}`
+                      : filterState.category
+                        ? catalogPhase === "ready"
+                          ? `${categoryPath.at(-1)?.name ?? "当前分类"}（${total}）`
+                          : (categoryPath.at(-1)?.name ?? "当前分类")
+                        : "全部资料"}
                 </h3>
               </div>
+              {isCourseOnlyMatch && (
+                <button
+                  type="button"
+                  className="resource-course-clear-btn"
+                  onClick={clearFilter}
+                >
+                  清除筛选
+                </button>
+              )}
             </div>
 
             {showCatalogStatus && (
@@ -1067,6 +1250,35 @@ export function ResourcesPage({
               <div className="resource-list">
                 {renderedResourceItems}
               </div>
+            ) : isCourseOnlyMatch ? (
+              <aside className="resource-course-match-panel" aria-label="相关网课专页入口">
+                <p>普通资料库暂无独立文件，以下为已整理好的网课专页直达入口：</p>
+                <div className="resource-course-match-grid">
+                  {courseDetailShortcuts.map((item) => (
+                    <a
+                      key={item.id}
+                      className="resource-course-match-card"
+                      href={item.location}
+                      onClick={(event) =>
+                        handleLinkClick(
+                          event,
+                          item.location,
+                          item.onNavigate ?? navigateWithinApp,
+                        )
+                      }
+                    >
+                      <span className="resource-course-match-copy">
+                        <span className="resource-course-match-stage">{item.stageLabel}</span>
+                        <strong>{item.label}</strong>
+                        <span className="resource-course-match-detail">
+                          <HighlightText text={item.detailText} query={searchTerm} />
+                        </span>
+                      </span>
+                      <small>进入 →</small>
+                    </a>
+                  ))}
+                </div>
+              </aside>
             ) : catalogPhase === "ready" ? (
               <div className="resource-empty" role="status">
                 <strong>{emptyTitle}</strong>

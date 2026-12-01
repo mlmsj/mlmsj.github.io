@@ -875,4 +875,33 @@ describe("resource result state and metadata", () => {
     expect(matchLink).toHaveTextContent("高等数学");
     expect(container.querySelector("mark.search-highlight")?.textContent).toBe("高等数学");
   });
+
+  it("shows course-index guidance panel instead of empty state when only course pages match", () => {
+    window.history.replaceState({}, "", "/resources?q=%E6%9D%8E%E6%94%BF");
+    render(<ResourcesPage detail={vi.fn()} />);
+
+    expect(
+      screen.getByRole("heading", { name: "在网课专页中找到「李政」相关入口（3）" }),
+    ).toBeVisible();
+    expect(screen.queryByText("没有匹配的公开资料")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "搜索结果：李政（0）" })).not.toBeInTheDocument();
+
+    const panel = screen.getByRole("complementary", { name: "相关网课专页入口" });
+    expect(within(panel).getByRole("link", { name: /高中网课（高一 · 化学）/ })).toHaveAttribute(
+      "href",
+      "/high-school/courses?grade=%E9%AB%98%E4%B8%80&subject=%E5%8C%96%E5%AD%A6&q=%E6%9D%8E%E6%94%BF",
+    );
+    expect(within(panel).getByRole("link", { name: /高中网课（高二 · 化学）/ })).toHaveAttribute(
+      "href",
+      "/high-school/courses?grade=%E9%AB%98%E4%BA%8C&subject=%E5%8C%96%E5%AD%A6&q=%E6%9D%8E%E6%94%BF",
+    );
+    expect(within(panel).getByRole("link", { name: /高中网课（高三 · 化学）/ })).toHaveAttribute(
+      "href",
+      "/high-school/courses?grade=%E9%AB%98%E4%B8%89&subject=%E5%8C%96%E5%AD%A6&q=%E6%9D%8E%E6%94%BF",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "清除筛选" }));
+    expect(window.location.search).toBe("");
+    expect(screen.getByRole("heading", { name: "按学习阶段浏览" })).toBeVisible();
+  });
 });
