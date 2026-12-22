@@ -271,7 +271,9 @@ export function SkillGrowthPage({
               <div className="skill-growth-group-grid">
                 {groups.map((group) => {
                   const GroupIcon = groupIcons[group.id] ?? Sparkles;
-                  const leaves = getChildCategories(group.id);
+                  const leaves = getChildCategories(group.id).filter(
+                    (leaf) => !(leaf.id === "skill-calligraphy-mixed" && (counts[leaf.id] ?? 0) === 0),
+                  );
                   const directResources = resourceValues.filter(
                     (resource) =>
                       resource.categoryId === group.id &&

@@ -281,6 +281,7 @@ export function ResourcesPage({
   focusSearchToken?: number;
 }) {
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const resultsSectionRef = useRef<HTMLElement>(null);
   useSearchShortcut(searchInputRef);
   const [query, setQuery] = useState(
     () => new URLSearchParams(window.location.search).get("q") ?? "",
@@ -324,6 +325,27 @@ export function ResourcesPage({
 
   const showAllResources = () => {
     navigateWithinApp(locationPathForAppPath("/resources?view=all"));
+    requestAnimationFrame(() => {
+      if (typeof resultsSectionRef.current?.scrollIntoView === "function") {
+        resultsSectionRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+  };
+
+  const selectQuickStage = (stageId: string | null) => {
+    const params = new URLSearchParams(window.location.search);
+    params.delete("page");
+    if (stageId) {
+      params.set("category", stageId);
+      params.delete("view");
+    } else {
+      params.delete("category");
+      if (!params.get("q")?.trim()) {
+        params.set("view", "all");
+      }
+    }
+    const suffix = params.toString() ? `?${params.toString()}` : "";
+    navigateWithinApp(locationPathForAppPath(`/resources${suffix}`));
   };
 
   const submitSearch = () => {
@@ -822,8 +844,8 @@ export function ResourcesPage({
     const deliveryChannelLabel =
       deliveryProviders.length > 1
         ? `双渠道 · ${deliveryProviders.join(" + ")}`
-        : deliveryProviders[0] === "百度"
-          ? "渠道 · 百度"
+        : deliveryProviders[0]
+          ? `渠道 · ${deliveryProviders[0]}`
           : null;
     const metadataLabel = getResourceMetadataLabel(resource);
     const resourcePath = resource.categoryId
@@ -1021,7 +1043,7 @@ export function ResourcesPage({
       <div className="resource-page-head">
         <p className="kicker">LIBRARY</p>
         <h1>资料查找</h1>
-        <p className="page-lead">先按学习阶段或主题浏览，也可以直接搜索公开资料。</p>
+        <p className="page-lead">按学习阶段或主题浏览，或直接搜索公开资料。</p>
       </div>
 
       <div className="resource-search" aria-label="关键词搜索">
@@ -1148,24 +1170,45 @@ export function ResourcesPage({
       )}
 
       <section
+        ref={resultsSectionRef}
         className={`resource-all-section ${showResults ? "is-open" : "is-gated"}`}
-        aria-labelledby="resource-all-title"
+        aria-labelledby={
+          showResults && (Boolean(searchTerm.trim()) || Boolean(filterState.category))
+            ? undefined
+            : "resource-all-title"
+        }
+        aria-label={
+          showResults && (Boolean(searchTerm.trim()) || Boolean(filterState.category))
+            ? "筛选与搜索结果"
+            : undefined
+        }
       >
-        <div className="resource-all-section-head">
-          <div>
-            <p className="kicker">PUBLIC RESOURCES</p>
-            <h2 id="resource-all-title">全部公开资料</h2>
+        {!(showResults && (Boolean(searchTerm.trim()) || Boolean(filterState.category))) && (
+          <div className="resource-all-section-head">
+            <div>
+              <p className="kicker">PUBLIC RESOURCES</p>
+              <h2 id="resource-all-title">全部公开资料</h2>
+            </div>
+            <div className="resource-all-count">
+              <span>
+                {showResults
+                  ? !filterState.category && !searchTerm.trim() && catalogPhase === "ready"
+                    ? `共 ${total} 条`
+                    : ""
+                  : catalogPhase === "loading"
+                    ? "资料统计中…"
+                    : `${accessibleValues.length} 条公开资料`}
+              </span>
+              {showResults &&
+                !filterState.category &&
+                !searchTerm.trim() &&
+                catalogPhase === "ready" &&
+                listTotal < total && (
+                  <small className="resource-group-count-note">（含 {listTotal} 个分组入口）</small>
+                )}
+            </div>
           </div>
-          <span>
-            {showResults
-              ? !filterState.category && !searchTerm.trim() && catalogPhase === "ready"
-                ? `共 ${total} 条`
-                : ""
-              : catalogPhase === "loading"
-                ? "资料统计中…"
-                : `${accessibleValues.length} 条公开资料`}
-          </span>
-        </div>
+        )}
 
         {!showResults ? (
           <div className="resource-all-gate">
@@ -1174,6 +1217,31 @@ export function ResourcesPage({
           </div>
         ) : (
           <div className="resource-results">
+            <div className="resource-stage-quick-filter" role="group" aria-label="按学段快速筛选">
+              <button
+                type="button"
+                className={!filterState.category ? "active" : ""}
+                aria-pressed={!filterState.category}
+                onClick={() => selectQuickStage(null)}
+              >
+                全部
+              </button>
+              {stageCategories.map((stage) => {
+                const isActive = categoryPath[0]?.id === stage.id;
+                return (
+                  <button
+                    type="button"
+                    key={stage.id}
+                    className={isActive ? "active" : ""}
+                    aria-pressed={isActive}
+                    onClick={() => selectQuickStage(stage.id)}
+                  >
+                    {stage.name}
+                  </button>
+                );
+              })}
+            </div>
+
             {filterState.category ? (
               <div className="filter-row resource-filter-summary">
                 <span>当前分类：{categoryPath.map(({ name }) => name).join(" / ")}</span>
@@ -1289,7 +1357,7 @@ export function ResourcesPage({
               </div>
             ) : null}
 
-            {catalogPhase === "ready" && listTotal > 0 && (
+            {catalogPhase === "ready" && listTotal > PAGE_SIZE && (
               <nav className="resource-pagination" aria-label="公开资料分页">
                 <button
                   disabled={effectivePage <= 1}

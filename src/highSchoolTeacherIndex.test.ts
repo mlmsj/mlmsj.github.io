@@ -7,9 +7,9 @@ import {
 
 describe("高中网课教师入口索引", () => {
   it("合并夸克和百度教师入口，并保留百度独有教师", () => {
-    expect(HIGH_SCHOOL_TEACHERS).toHaveLength(183);
-    expect(new Set(HIGH_SCHOOL_TEACHERS.map((teacher) => teacher.teacherKey)).size).toBe(183);
-    expect(new Set(HIGH_SCHOOL_TEACHERS.map((teacher) => teacher.shareUrl)).size).toBe(183);
+    expect(HIGH_SCHOOL_TEACHERS).toHaveLength(184);
+    expect(new Set(HIGH_SCHOOL_TEACHERS.map((teacher) => teacher.teacherKey)).size).toBe(184);
+    expect(new Set(HIGH_SCHOOL_TEACHERS.map((teacher) => teacher.shareUrl)).size).toBe(184);
 
     for (const teacher of HIGH_SCHOOL_TEACHERS) {
       expect(isPublicHighSchoolTeacher(teacher)).toBe(true);
@@ -34,6 +34,7 @@ describe("高中网课教师入口索引", () => {
 
     expect(getHighSchoolTeachers("高一", "数学")).toHaveLength(8);
     expect(getHighSchoolTeachers("高三", "语文").some((teacher) => teacher.displayName === "金语文亦珊")).toBe(true);
+    expect(getHighSchoolTeachers("高三", "数学").some((teacher) => teacher.displayName === "导学猫（圆锥曲线）")).toBe(true);
     expect(getHighSchoolTeachers("高一", "物理").some((teacher) => teacher.displayName === "莫荒年")).toBe(true);
     expect(getHighSchoolTeachers("高三", "物理").some((teacher) => teacher.displayName === "莫慌年")).toBe(true);
   });

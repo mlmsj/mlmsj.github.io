@@ -8,15 +8,34 @@ import {
   type PublicCatalogPhase,
 } from "./publicCatalog";
 import { isPublishedPublicResource } from "./categoryCounts";
-import type { Resource } from "./resources";
+import type { Resource, ResourceDelivery } from "./resources";
 
 const providerLabels = {
   quark: "夸克网盘",
   baidu: "百度网盘",
 } as const;
 
-export function PublicDeliveryPanel({ resource }: { resource: Resource }) {
-  const [copyMessage, setCopyMessage] = useState("");
+function getEffectivePasscode(delivery: ResourceDelivery): string | null {
+  if (delivery.passcode) return delivery.passcode;
+  if (delivery.provider === "baidu" && delivery.shareUrl) {
+    try {
+      const pwd = new URL(delivery.shareUrl).searchParams.get("pwd")?.trim();
+      return pwd || null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+export function PublicDeliveryPanel({
+  resource,
+  onReportIssue,
+}: {
+  resource: Resource;
+  onReportIssue?: () => void;
+}) {
+  const [copyMessages, setCopyMessages] = useState<Record<number, string>>({});
   const deliveries = getResourceDeliveries(resource);
 
   if (deliveries.length === 0) {
@@ -37,15 +56,17 @@ export function PublicDeliveryPanel({ resource }: { resource: Resource }) {
           ? "资料信息已公开，但当前分享入口未授权公开。"
           : ACCESS_STATUS_MESSAGES[delivery.accessStatus];
         const canOpen = canOpenPublicDelivery(resource, delivery);
+        const effectivePasscode = getEffectivePasscode(delivery);
+        const copyMessage = copyMessages[index] ?? "";
         const copyPasscode = async () => {
-          if (!delivery.passcode) return;
+          if (!effectivePasscode) return;
           try {
             const writeText = navigator.clipboard?.writeText;
             if (typeof writeText !== "function") throw new Error("clipboard-unavailable");
-            await writeText.call(navigator.clipboard, delivery.passcode);
-            setCopyMessage("提取码已复制");
+            await writeText.call(navigator.clipboard, effectivePasscode);
+            setCopyMessages((prev) => ({ ...prev, [index]: "提取码已复制" }));
           } catch {
-            setCopyMessage("复制失败，请手动记录提取码。");
+            setCopyMessages((prev) => ({ ...prev, [index]: "复制失败，请手动记录提取码。" }));
           }
         };
 
@@ -73,27 +94,45 @@ export function PublicDeliveryPanel({ resource }: { resource: Resource }) {
               <p className="resource-delivery-checked">最近人工核验：{delivery.checkedOn}</p>
             )}
             {canOpen && delivery.shareUrl ? (
-              <a
-                className="resource-delivery-link"
-                href={delivery.shareUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                打开{providerLabels[delivery.provider]}分享
-              </a>
+              <>
+                <a
+                  className="resource-delivery-link"
+                  href={delivery.shareUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  打开{providerLabels[delivery.provider]}分享
+                </a>
+                <p className="resource-delivery-tip">
+                  {delivery.provider === "quark"
+                    ? "打开后点击「保存到网盘」，即可在夸克 App 中随时查看。"
+                    : "打开后点击「保存到网盘」，即可在百度网盘中随时查看。"}
+                </p>
+              </>
             ) : (
               <span className="resource-delivery-disabled" aria-disabled="true">
                 当前暂不提供正常访问入口
               </span>
             )}
-            {canOpen && delivery.passcode && (
+            {canOpen && effectivePasscode && (
               <div className="resource-passcode">
                 <span>提取码</span>
-                <code>{delivery.passcode}</code>
+                <code>{effectivePasscode}</code>
                 <button type="button" onClick={() => void copyPasscode()}>复制提取码</button>
                 <span className="resource-copy-status" role="status" aria-live="polite">
                   {copyMessage}
                 </span>
+              </div>
+            )}
+            {onReportIssue && (
+              <div className="resource-delivery-footer">
+                <button
+                  type="button"
+                  className="resource-report-link"
+                  onClick={onReportIssue}
+                >
+                  链接打不开？点此反馈补链 →
+                </button>
               </div>
             )}
           </section>

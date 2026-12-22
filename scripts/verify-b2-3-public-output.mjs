@@ -84,6 +84,12 @@ const APPROVED_IDS = new Set([
   "jh-workbooks-jinkaojuan-001",
   "jh-workbooks-baiti-daguoguan-001",
   "jh-workbooks-xueyi-jinjuan-001",
+  "jh-workbooks-xinsiwei-001",
+  "jh-workbooks-yuwen-yufa-001",
+  "jh-workbooks-zhongkao-yilun-shouce-001",
+  "jh-workbooks-lingpao-zhongkao-001",
+  "jh-workbooks-shijijinbang-001",
+  "jh-workbooks-xintixing-yuedu-001",
   "jh-exams-real-001",
   "jh-exams-mock-001",
   "jh-courses-by-org-001",
@@ -106,6 +112,12 @@ const APPROVED_IDS = new Set([
   "hs-topic-volunteer-001",
   "hs-topic-policies-001",
   "hs-courses-2027-001",
+  "hs-courses-2027-item-001",
+  "hs-courses-2027-item-002",
+  "hs-courses-2027-item-003",
+  "hs-courses-2027-item-004",
+  "hs-courses-2027-item-005",
+  "hs-courses-2027-item-006",
   "hs-courses-by-org-001",
   "hs-one-series-yishu-001",
   "hs-one-series-yisheng-001",
@@ -137,6 +149,7 @@ const APPROVED_IDS = new Set([
   "hs-mocks-real-001",
   "hs-mocks-academic-001",
   "hs-mocks-mock-001",
+  "hs-mocks-mock-item-001",
   "hs-mocks-guangdong-spring-001",
   "hs-textbooks-after-school-answers-001",
   "hs-textbooks-japanese-001",
@@ -218,10 +231,10 @@ const APPROVED_IDS = new Set([
   "skill-clip-tutorial-26",
   "skill-clip-tutorial-31",
 ]);
-for (let index = 1; index <= 61; index += 1) {
+for (let index = 1; index <= 66; index += 1) {
   APPROVED_IDS.add(`hs-workbooks-first-round-2027-item-${String(index).padStart(3, "0")}`);
 }
-for (let index = 1; index <= 7; index += 1) {
+for (let index = 1; index <= 9; index += 1) {
   APPROVED_IDS.add(`hs-workbooks-synchronous-2027-item-${String(index).padStart(3, "0")}`);
 }
 for (const [prefix, count] of [

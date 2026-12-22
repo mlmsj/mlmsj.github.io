@@ -259,14 +259,30 @@ const BAIDU_AI_IDS = [
 ] as const;
 
 const HIGH_SCHOOL_FIRST_ROUND_WORKBOOK_IDS = Array.from(
-  { length: 61 },
+  { length: 66 },
   (_, index) => `hs-workbooks-first-round-2027-item-${String(index + 1).padStart(3, "0")}`,
 );
 
 const HIGH_SCHOOL_SYNCHRONOUS_WORKBOOK_IDS = Array.from(
-  { length: 7 },
+  { length: 9 },
   (_, index) => `hs-workbooks-synchronous-2027-item-${String(index + 1).padStart(3, "0")}`,
 );
+
+const CATALOG_BATCH_20261222_EXTRA_IDS = [
+  "jh-workbooks-xinsiwei-001",
+  "jh-workbooks-yuwen-yufa-001",
+  "jh-workbooks-zhongkao-yilun-shouce-001",
+  "jh-workbooks-lingpao-zhongkao-001",
+  "jh-workbooks-shijijinbang-001",
+  "jh-workbooks-xintixing-yuedu-001",
+  "hs-courses-2027-item-001",
+  "hs-courses-2027-item-002",
+  "hs-courses-2027-item-003",
+  "hs-courses-2027-item-004",
+  "hs-courses-2027-item-005",
+  "hs-courses-2027-item-006",
+  "hs-mocks-mock-item-001",
+] as const;
 
 describe("public manifest contract", () => {
   it("accepts the V1 contract and preserves a leading-zero passcode as text", () => {
@@ -546,7 +562,7 @@ describe("public manifest contract", () => {
       SENIOR_THEME_IDS.every((id) => ids.includes(id));
 
     const isSkillGrowthCandidate =
-      (ids.length === 74 || ids.length === 85 || ids.length === 109 || ids.length === 113 || ids.length === 175 || ids.length === 182 || ids.length === 243 || ids.length === 250 || ids.length === 284 || ids.length === 296 || ids.length === 297 || ids.length === 298) &&
+      (ids.length === 74 || ids.length === 85 || ids.length === 109 || ids.length === 113 || ids.length === 175 || ids.length === 182 || ids.length === 243 || ids.length === 250 || ids.length === 284 || ids.length === 296 || ids.length === 297 || ids.length === 298 || ids.length === 318) &&
       SKILL_GROWTH_AI_IDS.every((id) => ids.includes(id)) &&
       SKILL_GROWTH_NON_AI_IDS.every((id) => ids.includes(id)) &&
       UNIVERSITY_AGGREGATE_IDS.every((id) => ids.includes(id)) &&
@@ -616,7 +632,7 @@ describe("public manifest contract", () => {
           record.shareUrl !== null,
         )).toBe(true);
       }
-      if (ids.length === 243 || ids.length === 250 || ids.length === 284 || ids.length === 296 || ids.length === 297 || ids.length === 298) {
+      if (ids.length === 243 || ids.length === 250 || ids.length === 284 || ids.length === 296 || ids.length === 297 || ids.length === 298 || ids.length === 318) {
         const baiduAiRecords = parsed.records.filter((record) =>
           BAIDU_AI_IDS.includes(record.id as (typeof BAIDU_AI_IDS)[number]),
         );
@@ -648,7 +664,7 @@ describe("public manifest contract", () => {
           record.shareUrl !== null &&
           /^\d+\./.test(record.title),
         )).toBe(true);
-        if (ids.length === 250 || ids.length === 284 || ids.length === 296 || ids.length === 297 || ids.length === 298) {
+        if (ids.length === 250 || ids.length === 284 || ids.length === 296 || ids.length === 297 || ids.length === 298 || ids.length === 318) {
           const synchronousWorkbookRecords = parsed.records.filter((record) =>
             HIGH_SCHOOL_SYNCHRONOUS_WORKBOOK_IDS.includes(record.id),
           );
@@ -661,7 +677,7 @@ describe("public manifest contract", () => {
             /^\d+\./.test(record.title),
           )).toBe(true);
         }
-        if (ids.length === 284 || ids.length === 296 || ids.length === 297 || ids.length === 298) {
+        if (ids.length === 284 || ids.length === 296 || ids.length === 297 || ids.length === 298 || ids.length === 318) {
           const certificationFirstLevelRecords = parsed.records.filter((record) =>
             record.id.startsWith("university-topic-cet-item-") ||
             record.id.startsWith("university-topic-ielts-item-") ||
@@ -670,6 +686,19 @@ describe("public manifest contract", () => {
           expect(certificationFirstLevelRecords).toHaveLength(33);
           expect(certificationFirstLevelRecords.every((record) =>
             record.categoryId.startsWith("domain-university-certification") &&
+            record.provider === "quark" &&
+            record.accessStatus === "verified" &&
+            record.shareUrl !== null,
+          )).toBe(true);
+        }
+        if (ids.length === 318) {
+          const batchExtraRecords = parsed.records.filter((record) =>
+            CATALOG_BATCH_20261222_EXTRA_IDS.includes(
+              record.id as (typeof CATALOG_BATCH_20261222_EXTRA_IDS)[number],
+            ),
+          );
+          expect(batchExtraRecords).toHaveLength(CATALOG_BATCH_20261222_EXTRA_IDS.length);
+          expect(batchExtraRecords.every((record) =>
             record.provider === "quark" &&
             record.accessStatus === "verified" &&
             record.shareUrl !== null,

@@ -904,4 +904,49 @@ describe("resource result state and metadata", () => {
     expect(window.location.search).toBe("");
     expect(screen.getByRole("heading", { name: "按学习阶段浏览" })).toBeVisible();
   });
+
+  it("shows Quark channel badge consistently on single-provider Quark cards", () => {
+    window.history.replaceState({}, "", "/resources?view=all");
+    render(<ResourcesPage detail={vi.fn()} resourceValues={[visibleResource]} />);
+
+    expect(screen.getByText("渠道 · 夸克")).toBeVisible();
+    expect(screen.getByLabelText("资料渠道：渠道 · 夸克")).toBeVisible();
+  });
+
+  it("switches stages cleanly via the quick stage filter bar", () => {
+    const juniorItem: Resource = {
+      ...visibleResource,
+      id: "quick-junior",
+      title: "初中快速筛选测试",
+      categoryId: "stage-junior",
+    };
+    const universityItem: Resource = {
+      ...visibleResource,
+      id: "quick-university",
+      title: "大学快速筛选测试",
+      categoryId: "stage-university",
+    };
+    window.history.replaceState({}, "", "/resources?view=all");
+    render(<ResourcesPage detail={vi.fn()} resourceValues={[juniorItem, universityItem]} />);
+
+    const quickBar = screen.getByRole("group", { name: "按学段快速筛选" });
+    expect(within(quickBar).getByRole("button", { name: "全部" })).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(within(quickBar).getByRole("button", { name: "大学" }));
+    expect(window.location.search).toBe("?category=stage-university");
+    expect(within(quickBar).getByRole("button", { name: "大学" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("大学快速筛选测试")).toBeVisible();
+    expect(screen.queryByText("初中快速筛选测试")).not.toBeInTheDocument();
+
+    fireEvent.click(within(quickBar).getByRole("button", { name: "全部" }));
+    expect(window.location.search).toBe("?view=all");
+    expect(screen.getByText("初中快速筛选测试")).toBeVisible();
+  });
+
+  it("hides pagination when results fit on a single page", () => {
+    window.history.replaceState({}, "", "/resources?view=all");
+    render(<ResourcesPage detail={vi.fn()} resourceValues={[visibleResource]} />);
+
+    expect(screen.queryByRole("navigation", { name: "公开资料分页" })).not.toBeInTheDocument();
+  });
 });

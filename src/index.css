@@ -3545,7 +3545,8 @@ footer { max-width: 1180px; margin: auto; padding: 25px 28px 32px; display: flex
   border-radius: 10px;
 }
 .skill-growth-group-arrow {
-  margin-left: auto;
+  margin-left: 0;
+  order: 2;
   flex: 0 0 auto;
   color: #7fa084;
 }
@@ -3557,6 +3558,7 @@ footer { max-width: 1180px; margin: auto; padding: 25px 28px 32px; display: flex
 }
 .skill-growth-group-head .skill-growth-count {
   margin-left: auto;
+  order: 1;
 }
 .skill-growth-leaf-list {
   display: grid;
@@ -5901,5 +5903,131 @@ mark.search-highlight {
   }
   .resource-course-match-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Mobile conversion UI refinement (2026-12-21) */
+.resource-page .page-lead {
+  text-wrap: balance;
+}
+.resource-all-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 4px;
+  color: #7b907e;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.resource-group-count-note {
+  color: #8a9b8b;
+  font-size: 11px;
+}
+.resource-stage-quick-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding-bottom: 4px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.resource-stage-quick-filter::-webkit-scrollbar {
+  display: none;
+}
+.resource-stage-quick-filter button {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid #d5e2d2;
+  border-radius: 999px;
+  background: var(--paper);
+  color: #4f6f55;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+.resource-stage-quick-filter button:hover {
+  border-color: #91bfa5;
+  background: #f0f6ec;
+  color: var(--forest);
+}
+.resource-stage-quick-filter button.active {
+  border-color: var(--forest);
+  background: var(--forest);
+  color: #fff;
+}
+.detail-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.detail-meta-row .detail-date {
+  margin: 0;
+}
+.detail-meta-row .detail-favorite {
+  margin: 0;
+}
+.resource-delivery-link {
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.resource-delivery-disabled {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.resource-delivery-tip {
+  margin: -4px 0 0;
+  color: #5b7860;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.resource-delivery-footer {
+  padding-top: 8px;
+  border-top: 1px dashed #d7e3d4;
+}
+.resource-report-link {
+  min-height: 32px;
+  padding: 2px 0;
+  background: transparent;
+  color: #6b8470;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.resource-report-link:hover {
+  color: var(--forest);
+}
+@media (max-width: 800px) {
+  .detail-page article {
+    margin-top: 22px;
+  }
+  .resource-delivery-tip {
+    text-align: center;
+  }
+  .resource-delivery-footer {
+    display: flex;
+    justify-content: center;
+  }
+  .page-section,
+  .categories-page,
+  .resource-page,
+  .skill-growth-page,
+  .info-page {
+    padding-bottom: 32px;
+  }
+  .senior-course-content,
+  .postgraduate-course-content {
+    padding-bottom: 32px;
+  }
+  footer {
+    padding: 18px 18px calc(20px + var(--mobile-nav-clearance));
   }
 }

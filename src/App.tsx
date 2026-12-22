@@ -14,7 +14,11 @@ const ToolDetail = lazy(() =>
 );
 import { appPathFromLocation, locationPathForAppPath } from "./routing";
 import { sortResourcesByUpdatedAt, type Resource } from "./resources";
-import { usePublicCatalog } from "./publicCatalog";
+import {
+  getResourceDeliveries,
+  usePublicCatalog,
+  type PublicCatalogPhase,
+} from "./publicCatalog";
 import { categories } from "./categories";
 import { getPublishedResourceCount, isPublishedPublicResource } from "./categoryCounts";
 import {
@@ -256,6 +260,7 @@ function App() {
           <Home
             go={go}
             resources={publicResources}
+            catalogPhase={catalog.phase}
             detail={detail}
             onSearch={search}
             openCategoryPath={(categoryIds) =>
@@ -418,12 +423,14 @@ function Home({
   onSearch,
   openCategoryPath,
   resources,
+  catalogPhase,
 }: {
   go: (p: Page) => void;
   detail: (r: Resource) => void;
   onSearch: (query: string) => void;
   openCategoryPath: (categoryIds: readonly string[]) => void;
   resources: readonly Resource[];
+  catalogPhase: PublicCatalogPhase;
 }) {
   const [query, setQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -439,6 +446,11 @@ function Home({
       <section className="home-intro" aria-labelledby="home-title">
         <p className="home-eyebrow">LEARNING STARTS HERE</p>
         <h1 id="home-title">让学习，从这里开始</h1>
+        <ul className="home-trust-pills" aria-label="站点特色">
+          <li>无需登录</li>
+          <li>免费整理</li>
+          <li>网盘直接转存</li>
+        </ul>
         <div className="home-search">
           <Search size={22} aria-hidden="true" />
           <input
@@ -474,6 +486,9 @@ function Home({
         <div className="home-hot-search" aria-label="热门搜索">
           <span>热门搜索</span>
           <button type="button" onClick={() => go("seniorCourses")}>高中课程</button>
+          <button type="button" onClick={() => onSearch("四级")}>四六级</button>
+          <button type="button" onClick={() => onSearch("考研")}>考研</button>
+          <button type="button" onClick={() => onSearch("考公")}>考公</button>
           <button type="button" onClick={() => openCategoryPath(["stage-university"])}>大学教材</button>
           <button type="button" onClick={() => openCategoryPath(["purpose-certification"])}>考试资料</button>
         </div>
@@ -505,19 +520,53 @@ function Home({
             <h2 id="home-updates-title">最近更新</h2>
             <button type="button" onClick={() => go("resources")}>查看全部 <span aria-hidden="true">→</span></button>
           </div>
-          <div className="home-update-list">
-            {resources.slice(0, 5).map((resource,index) => (
-              <button
-                className="home-update-row"
-                key={resource.id}
-                onClick={() => detail(resource)}
-              >
-                <span className="home-update-number" aria-hidden="true">{String(index+1).padStart(2,"0")}</span>
-                <span className="home-update-title">{resource.title.replace(/^\d+[.、\s]+(?=\S)/, "")}</span>
-                <time dateTime={resource.meta}>{resource.meta}</time>
-                <span className="home-update-arrow" aria-hidden="true">→</span>
-              </button>
-            ))}
+          <div
+            className="home-update-list"
+            aria-busy={catalogPhase === "loading" && resources.length === 0 ? "true" : undefined}
+          >
+            {catalogPhase === "loading" && resources.length === 0
+              ? [1, 2, 3, 4, 5].map((n) => (
+                  <div className="home-update-skeleton" aria-hidden="true" key={n}>
+                    <span className="home-skeleton-num" />
+                    <span className="home-skeleton-lines">
+                      <span className="home-skeleton-title" />
+                      <span className="home-skeleton-meta" />
+                    </span>
+                    <span className="home-skeleton-date" />
+                  </div>
+                ))
+              : resources.slice(0, 5).map((resource, index) => {
+                  const stageLabel = resource.tag.split(" / ")[0]?.trim() ?? "";
+                  const providers = Array.from(
+                    new Set(
+                      getResourceDeliveries(resource).map((d) =>
+                        d.provider === "baidu" ? "百度" : "夸克",
+                      ),
+                    ),
+                  );
+                  const channelLabel =
+                    providers.length > 1 ? providers.join(" + ") : (providers[0] ?? "");
+                  return (
+                    <button
+                      className="home-update-row"
+                      key={resource.id}
+                      onClick={() => detail(resource)}
+                    >
+                      <span className="home-update-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                      <span className="home-update-main">
+                        <span className="home-update-title">{resource.title.replace(/^\d+[.、\s]+(?=\S)/, "")}</span>
+                        {(stageLabel || channelLabel) && (
+                          <span className="home-update-badges">
+                            {stageLabel && <span className="home-update-stage">{stageLabel}</span>}
+                            {channelLabel && <span className="home-update-channel">{channelLabel}网盘</span>}
+                          </span>
+                        )}
+                      </span>
+                      <time dateTime={resource.meta}>{resource.meta}</time>
+                      <span className="home-update-arrow" aria-hidden="true">→</span>
+                    </button>
+                  );
+                })}
           </div>
         </section>
         <section className="home-tools" aria-labelledby="home-tools-title">
@@ -555,11 +604,13 @@ function Detail({
       </button>
       <span className="tag">{resource.tag}</span>
       <h1>{resource.title}</h1>
-      <p className="detail-date">{resource.meta}</p>
-      <button className="detail-favorite" aria-pressed={favorite} onClick={onToggleFavorite}>{favorite ? "★ 已收藏" : "☆ 收藏资料"}</button>
+      <div className="detail-meta-row">
+        <p className="detail-date">{resource.meta}</p>
+        <button className="detail-favorite" aria-pressed={favorite} onClick={onToggleFavorite}>{favorite ? "★ 已收藏" : "☆ 收藏资料"}</button>
+      </div>
       <article>
         <p>{resource.description || "暂无公开描述。"}</p>
-        <PublicDeliveryPanel resource={resource} />
+        <PublicDeliveryPanel resource={resource} onReportIssue={() => go("contact")} />
       </article>
     </section>
   );

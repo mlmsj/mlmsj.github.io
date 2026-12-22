@@ -118,7 +118,7 @@ export const ACCESS_STATUS_MESSAGES: Readonly<
   Record<PublicAccessStatus, string>
 > = {
   unchecked: "链接尚未人工核验，请打开后留意网盘页面提示。",
-  verified: "该链接已由人工在最近核验日期检查。链接状态不会永久有效。",
+  verified: "已人工核验可正常打开；如遇网盘链接临时失效，可通过下方入口反馈补链。",
   degraded: "访问状态异常或不确定，暂不提供正常访问入口。",
   expired: "该分享已确认失效，暂不提供正常访问入口。",
   withdrawn: "该资料已撤回，不再提供正常公开访问入口。",

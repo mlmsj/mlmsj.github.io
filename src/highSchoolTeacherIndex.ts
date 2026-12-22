@@ -90,6 +90,7 @@ export const HIGH_SCHOOL_TEACHER_LINK_RECORDS: readonly TeacherLinkRecord[] = [
   ["高三", "数学", "【16】2027年高三数学王子悦", "王子悦", "https://pan.quark.cn/s/86c1fb52e4aa"],
   ["高三", "数学", "【02】2027年高三数学胡源", "胡源", "https://pan.quark.cn/s/ca47e81e3c84"],
   ["高三", "数学", "【03】2027年高三数学阿不", "阿不", "https://pan.quark.cn/s/49c26e7bd9a6"],
+  ["高三", "数学", "【19】2027高三数学导学猫-圆锥曲线（by梦灵梦诗经）", "导学猫（圆锥曲线）", "https://pan.quark.cn/s/bac344be71a2"],
   ["高一", "数学", "【07】2027年高一数学王子悦", "王子悦", "https://pan.quark.cn/s/f5a8677f9c22"],
   ["高一", "数学", "【01】2027年高一数学赵礼显", "赵礼显", "https://pan.quark.cn/s/148c7dee0202"],
   ["高一", "数学", "【05】2027年高一数学刘秋龙", "刘秋龙", "https://pan.quark.cn/s/2956cab261c3"],

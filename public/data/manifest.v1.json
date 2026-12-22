@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-13T00:00:00+08:00",
+  "generatedAt": "2026-12-22T22:30:00+08:00",
   "records": [
     {
       "id": "university-topic-major-001",
@@ -1163,7 +1163,12 @@
       "accessStatus": "verified",
       "checkedOn": "2026-11-12",
       "publishedAt": "2026-11-12T01:30:00+08:00",
-      "fileType": "folder"
+      "fileType": "folder",
+      "keywords": [
+        "万唯试题研究",
+        "物理",
+        "山东版"
+      ]
     },
     {
       "id": "jh-workbooks-kuaijie-english-001",
@@ -2067,7 +2072,14 @@
       "accessStatus": "verified",
       "checkedOn": "2026-11-16",
       "publishedAt": "2026-11-16T22:20:00+08:00",
-      "fileType": "folder"
+      "fileType": "folder",
+      "keywords": [
+        "五三全优卷",
+        "必修一",
+        "选择性必修一",
+        "物理",
+        "英语"
+      ]
     },
     {
       "id": "hs-workbooks-first-round-2027-item-002",
@@ -2103,7 +2115,14 @@
       "accessStatus": "verified",
       "checkedOn": "2026-11-16",
       "publishedAt": "2026-11-16T22:20:00+08:00",
-      "fileType": "folder"
+      "fileType": "folder",
+      "keywords": [
+        "金考卷特快专递",
+        "第4期",
+        "第四期",
+        "化学",
+        "政治"
+      ]
     },
     {
       "id": "hs-workbooks-first-round-2027-item-005",
@@ -2151,7 +2170,13 @@
       "accessStatus": "verified",
       "checkedOn": "2026-11-16",
       "publishedAt": "2026-11-16T22:20:00+08:00",
-      "fileType": "folder"
+      "fileType": "folder",
+      "keywords": [
+        "大二轮",
+        "二轮复习",
+        "数学二轮",
+        "物理二轮"
+      ]
     },
     {
       "id": "hs-workbooks-first-round-2027-item-009",
@@ -2463,7 +2488,13 @@
       "accessStatus": "verified",
       "checkedOn": "2026-11-16",
       "publishedAt": "2026-11-16T22:20:00+08:00",
-      "fileType": "folder"
+      "fileType": "folder",
+      "keywords": [
+        "高考蓝皮书",
+        "高考命题研究与应用",
+        "高考关键能力培养与应用课件",
+        "9科全"
+      ]
     },
     {
       "id": "hs-workbooks-first-round-2027-item-035",
@@ -2511,7 +2542,13 @@
       "accessStatus": "verified",
       "checkedOn": "2026-11-16",
       "publishedAt": "2026-11-16T22:20:00+08:00",
-      "fileType": "folder"
+      "fileType": "folder",
+      "keywords": [
+        "第5辑",
+        "第五期",
+        "语文作文",
+        "英语写作"
+      ]
     },
     {
       "id": "hs-workbooks-first-round-2027-item-039",
@@ -2595,7 +2632,14 @@
       "accessStatus": "verified",
       "checkedOn": "2026-11-16",
       "publishedAt": "2026-11-16T22:20:00+08:00",
-      "fileType": "folder"
+      "fileType": "folder",
+      "keywords": [
+        "一数",
+        "数学",
+        "基础+中档",
+        "1200题",
+        "2000题"
+      ]
     },
     {
       "id": "hs-workbooks-first-round-2027-item-046",
@@ -2775,7 +2819,12 @@
       "accessStatus": "verified",
       "checkedOn": "2026-11-16",
       "publishedAt": "2026-11-16T22:20:00+08:00",
-      "fileType": "folder"
+      "fileType": "folder",
+      "keywords": [
+        "半书",
+        "陈焕文",
+        "高考语文13.5套卷"
+      ]
     },
     {
       "id": "hs-workbooks-first-round-2027-item-061",
@@ -2871,7 +2920,12 @@
       "accessStatus": "verified",
       "checkedOn": "2026-11-16",
       "publishedAt": "2026-11-16T23:50:00+08:00",
-      "fileType": "folder"
+      "fileType": "folder",
+      "keywords": [
+        "巅峰训练",
+        "七合一",
+        "必刷题1800题"
+      ]
     },
     {
       "id": "hs-workbooks-synchronous-2027-item-007",
@@ -2883,7 +2937,17 @@
       "accessStatus": "verified",
       "checkedOn": "2026-11-16",
       "publishedAt": "2026-11-16T23:50:00+08:00",
-      "fileType": "folder"
+      "fileType": "folder",
+      "keywords": [
+        "分层同步训练",
+        "高二",
+        "选择性必修2",
+        "选择性必修中册",
+        "政治",
+        "历史",
+        "地理",
+        "语文"
+      ]
     },
     {
       "id": "hs-sprint-answering-001",
@@ -4059,6 +4123,436 @@
       "accessStatus": "verified",
       "checkedOn": "2026-11-25",
       "publishedAt": "2026-11-25T00:00:00+08:00",
+      "fileType": "folder"
+    },
+    {
+      "id": "hs-workbooks-first-round-2027-item-062",
+      "title": "61.二轮专题能力进阶精练卷（by梦灵梦诗经）",
+      "description": "高中 / 教辅与刷题 / 一轮复习（27版） / 61.二轮专题能力进阶精练卷（二轮·数学）（by梦灵梦诗经）。",
+      "keywords": [
+        "高中",
+        "二轮复习",
+        "高考",
+        "数学",
+        "专题复习",
+        "能力进阶",
+        "精练卷"
+      ],
+      "categoryId": "type-senior-workbooks-first-round-2027",
+      "provider": "quark",
+      "shareUrl": "https://pan.quark.cn/s/09190e0c6a74",
+      "accessStatus": "verified",
+      "checkedOn": "2026-12-22",
+      "publishedAt": "2026-12-22T22:30:00+08:00",
+      "fileType": "folder"
+    },
+    {
+      "id": "hs-workbooks-first-round-2027-item-063",
+      "title": "62.一数精选拔高卷6套（数学）（by梦灵梦诗经）",
+      "description": "高中 / 教辅与刷题 / 一轮复习（27版） / 62.一数精选拔高卷6套（数学）（by梦灵梦诗经）。",
+      "keywords": [
+        "高中",
+        "高考",
+        "数学",
+        "一数",
+        "拔高卷",
+        "6套"
+      ],
+      "categoryId": "type-senior-workbooks-first-round-2027",
+      "provider": "quark",
+      "shareUrl": "https://pan.quark.cn/s/d49db989f6f7",
+      "accessStatus": "verified",
+      "checkedOn": "2026-12-22",
+      "publishedAt": "2026-12-22T22:30:00+08:00",
+      "fileType": "folder"
+    },
+    {
+      "id": "hs-workbooks-first-round-2027-item-064",
+      "title": "63.高考数学必会1500题（by梦灵梦诗经）",
+      "description": "高中 / 教辅与刷题 / 一轮复习（27版） / 63.高考数学必会1500题（by梦灵梦诗经）。",
+      "keywords": [
+        "高中",
+        "高考",
+        "数学",
+        "必会1500题",
+        "刷题"
+      ],
+      "categoryId": "type-senior-workbooks-first-round-2027",
+      "provider": "quark",
+      "shareUrl": "https://pan.quark.cn/s/d2c4d747697f",
+      "accessStatus": "verified",
+      "checkedOn": "2026-12-22",
+      "publishedAt": "2026-12-22T22:30:00+08:00",
+      "fileType": "folder"
+    },
+    {
+      "id": "hs-workbooks-first-round-2027-item-065",
+      "title": "64.高考一轮复习通关讲义（by梦灵梦诗经）",
+      "description": "高中 / 教辅与刷题 / 一轮复习（27版） / 64.高考一轮复习通关讲义（by梦灵梦诗经）。",
+      "keywords": [
+        "高中",
+        "高考",
+        "一轮复习",
+        "通关讲义",
+        "教师版",
+        "学生版"
+      ],
+      "categoryId": "type-senior-workbooks-first-round-2027",
+      "provider": "quark",
+      "shareUrl": "https://pan.quark.cn/s/acf8ce5ecf3c",
+      "accessStatus": "verified",
+      "checkedOn": "2026-12-22",
+      "publishedAt": "2026-12-22T22:30:00+08:00",
+      "fileType": "folder"
+    },
+    {
+      "id": "hs-workbooks-first-round-2027-item-066",
+      "title": "65.英语读后续写和应用文汇总（by梦灵梦诗经）",
+      "description": "高中 / 教辅与刷题 / 一轮复习（27版） / 65.英语读后续写和应用文汇总（by梦灵梦诗经）。",
+      "keywords": [
+        "高中",
+        "高考",
+        "英语",
+        "读后续写",
+        "应用文",
+        "写作",
+        "作文汇总"
+      ],
+      "categoryId": "type-senior-workbooks-first-round-2027",
+      "provider": "quark",
+      "shareUrl": "https://pan.quark.cn/s/c40525f70e62",
+      "accessStatus": "verified",
+      "checkedOn": "2026-12-22",
+      "publishedAt": "2026-12-22T22:30:00+08:00",
+      "fileType": "folder"
+    },
+    {
+      "id": "hs-workbooks-synchronous-2027-item-008",
+      "title": "8.一遍过（by梦灵梦诗经）",
+      "description": "高中 / 教辅与刷题 / 同步教辅（27版） / 8.一遍过（by梦灵梦诗经），含化学选择性必修2（鲁科版）、政治选择性必修2（人教版）。",
+      "keywords": [
+        "高中",
+        "同步教辅",
+        "一遍过",
+        "天星教育",
+        "化学",
+        "政治",
+        "选择性必修2",
+        "鲁科版",
+        "人教版"
+      ],
+      "categoryId": "type-senior-workbooks-synchronous-2027",
+      "provider": "quark",
+      "shareUrl": "https://pan.quark.cn/s/b61e59f5b0fe",
+      "accessStatus": "verified",
+      "checkedOn": "2026-12-22",
+      "publishedAt": "2026-12-22T22:30:00+08:00",
+      "fileType": "folder"
+    },
+    {
+      "id": "hs-workbooks-synchronous-2027-item-009",
+      "title": "9.课本注释（by梦灵梦诗经）",
+      "description": "高中 / 教辅与刷题 / 同步教辅（27版） / 9.课本注释（数英化生·人教）（by梦灵梦诗经），共22册。",
+      "keywords": [
+        "高中",
+        "同步教辅",
+        "课本注释",
+        "人教版",
+        "数学",
+        "英语",
+        "化学",
+        "生物",
+        "必修",
+        "选择性必修"
+      ],
+      "categoryId": "type-senior-workbooks-synchronous-2027",
+      "provider": "quark",
+      "shareUrl": "https://pan.quark.cn/s/189e9a89174f",
+      "accessStatus": "verified",
+      "checkedOn": "2026-12-22",
+      "publishedAt": "2026-12-22T22:30:00+08:00",
+      "fileType": "folder"
+    },
+    {
+      "id": "jh-workbooks-xinsiwei-001",
+      "title": "探究应用新思维",
+      "description": "初中 教辅 刷题 数学 7年级探究应用新思维。",
+      "keywords": [
+        "初中",
+        "教辅",
+        "刷题",
+        "数学",
+        "探究应用新思维",
+        "7年级",
+        "七年级"
+      ],
+      "categoryId": "type-junior-workbooks-xinsiwei",
+      "provider": "quark",
+      "shareUrl": "https://pan.quark.cn/s/3c298f2c2291",
+      "accessStatus": "verified",
+      "checkedOn": "2026-12-22",
+      "publishedAt": "2026-12-22T22:30:00+08:00",
+      "fileType": "folder"
+    },
+    {
+      "id": "jh-workbooks-yuwen-yufa-001",
+      "title": "初中语文语法精准导练",
+      "description": "初中 教辅 刷题 语文语法精准导练与语基专项。",
+      "keywords": [
+        "初中",
+        "教辅",
+        "刷题",
+        "语文",
+        "语法",
+        "病句",
+        "字音字形",
+        "词语运用"
+      ],
+      "categoryId": "type-junior-workbooks-yuwen-yufa",
+      "provider": "quark",
+      "shareUrl": "https://pan.quark.cn/s/61529f76ac4b",
+      "accessStatus": "verified",
+      "checkedOn": "2026-12-22",
+      "publishedAt": "2026-12-22T22:30:00+08:00",
+      "fileType": "folder"
+    },
+    {
+      "id": "jh-workbooks-zhongkao-yilun-shouce-001",
+      "title": "中考一轮复习检测分类专项手册",
+      "description": "初中 教辅 刷题 中考一轮复习检测分类专项手册（语文、化学）。",
+      "keywords": [
+        "初中",
+        "中考",
+        "一轮复习",
+        "专项手册",
+        "语文",
+        "化学"
+      ],
+      "categoryId": "type-junior-workbooks-zhongkao-yilun-shouce",
+      "provider": "quark",
+      "shareUrl": "https://pan.quark.cn/s/f4c8bcffd552",
+      "accessStatus": "verified",
+      "checkedOn": "2026-12-22",
+      "publishedAt": "2026-12-22T22:30:00+08:00",
+      "fileType": "folder"
+    },
+    {
+      "id": "jh-workbooks-lingpao-zhongkao-001",
+      "title": "学习之星领跑中考总复习",
+      "description": "初中 教辅 刷题 学习之星领跑中考总复习（语文）。",
+      "keywords": [
+        "初中",
+        "中考",
+        "总复习",
+        "学习之星",
+        "领跑中考",
+        "语文"
+      ],
+      "categoryId": "type-junior-workbooks-lingpao-zhongkao",
+      "provider": "quark",
+      "shareUrl": "https://pan.quark.cn/s/d9dcf60a781d",
+      "accessStatus": "verified",
+      "checkedOn": "2026-12-22",
+      "publishedAt": "2026-12-22T22:30:00+08:00",
+      "fileType": "folder"
+    },
+    {
+      "id": "jh-workbooks-shijijinbang-001",
+      "title": "世纪金榜走向重点新中考模拟卷",
+      "description": "初中 教辅 刷题 世纪金榜走向重点新中考模拟卷（语文、物理，辽宁专用）。",
+      "keywords": [
+        "初中",
+        "中考",
+        "模拟卷",
+        "世纪金榜",
+        "走向重点",
+        "语文",
+        "物理",
+        "辽宁"
+      ],
+      "categoryId": "type-junior-workbooks-shijijinbang",
+      "provider": "quark",
+      "shareUrl": "https://pan.quark.cn/s/48f8d6733917",
+      "accessStatus": "verified",
+      "checkedOn": "2026-12-22",
+      "publishedAt": "2026-12-22T22:30:00+08:00",
+      "fileType": "folder"
+    },
+    {
+      "id": "jh-workbooks-xintixing-yuedu-001",
+      "title": "新题型阅读理解透视与突破",
+      "description": "初中 教辅 刷题 新题型阅读理解透视与突破（英语，上海专用，含听力与答案）。",
+      "keywords": [
+        "初中",
+        "中考",
+        "英语",
+        "新题型",
+        "阅读理解",
+        "一本通",
+        "上海"
+      ],
+      "categoryId": "type-junior-workbooks-xintixing-yuedu",
+      "provider": "quark",
+      "shareUrl": "https://pan.quark.cn/s/0fbc501e350c",
+      "accessStatus": "verified",
+      "checkedOn": "2026-12-22",
+      "publishedAt": "2026-12-22T22:30:00+08:00",
+      "fileType": "folder"
+    },
+    {
+      "id": "hs-courses-2027-item-001",
+      "title": "4.姜博扬语文一轮讲义（by梦灵梦诗经）",
+      "description": "高中 / 网课 / 2027版 / 讲义 / 姜博扬语文一轮精讲精练+配套练习+方法指导。",
+      "keywords": [
+        "高中",
+        "高三",
+        "网课",
+        "讲义",
+        "语文",
+        "姜博扬",
+        "姜博杨",
+        "一轮复习"
+      ],
+      "categoryId": "type-senior-courses-2027",
+      "provider": "quark",
+      "shareUrl": "https://pan.quark.cn/s/3b29f628b382",
+      "accessStatus": "verified",
+      "checkedOn": "2026-12-22",
+      "publishedAt": "2026-12-22T22:30:00+08:00",
+      "fileType": "folder"
+    },
+    {
+      "id": "hs-courses-2027-item-002",
+      "title": "5.陈焕文语文一轮讲义（by梦灵梦诗经）",
+      "description": "高中 / 网课 / 2027版 / 讲义 / 陈焕文语文一轮讲义黄金原理+白金思维。",
+      "keywords": [
+        "高中",
+        "高三",
+        "网课",
+        "讲义",
+        "语文",
+        "陈焕文",
+        "黄金原理",
+        "白金思维",
+        "一轮复习"
+      ],
+      "categoryId": "type-senior-courses-2027",
+      "provider": "quark",
+      "shareUrl": "https://pan.quark.cn/s/d30a3549fe63",
+      "accessStatus": "verified",
+      "checkedOn": "2026-12-22",
+      "publishedAt": "2026-12-22T22:30:00+08:00",
+      "fileType": "folder"
+    },
+    {
+      "id": "hs-courses-2027-item-003",
+      "title": "6.凉学长数学高分必刷千题册（by梦灵梦诗经）",
+      "description": "高中 / 网课 / 2027版 / 讲义 / 凉学长2027高考数学高分必刷千题册及优质模拟题精选。",
+      "keywords": [
+        "高中",
+        "高三",
+        "网课",
+        "讲义",
+        "数学",
+        "凉学长",
+        "千题册",
+        "高考"
+      ],
+      "categoryId": "type-senior-courses-2027",
+      "provider": "quark",
+      "shareUrl": "https://pan.quark.cn/s/3b6f000dbf1f",
+      "accessStatus": "verified",
+      "checkedOn": "2026-12-22",
+      "publishedAt": "2026-12-22T22:30:00+08:00",
+      "fileType": "folder"
+    },
+    {
+      "id": "hs-courses-2027-item-004",
+      "title": "7.老胡模型数学母题宝典（by梦灵梦诗经）",
+      "description": "高中 / 网课 / 2027版 / 讲义 / 老胡模型高中数学母题必刷宝典及配套练习。",
+      "keywords": [
+        "高中",
+        "网课",
+        "讲义",
+        "数学",
+        "老胡模型",
+        "母题宝典",
+        "必刷"
+      ],
+      "categoryId": "type-senior-courses-2027",
+      "provider": "quark",
+      "shareUrl": "https://pan.quark.cn/s/c25c5683a5a4",
+      "accessStatus": "verified",
+      "checkedOn": "2026-12-22",
+      "publishedAt": "2026-12-22T22:30:00+08:00",
+      "fileType": "folder"
+    },
+    {
+      "id": "hs-courses-2027-item-005",
+      "title": "8.北大港三角与向量冲刺满分讲义（by梦灵梦诗经）",
+      "description": "高中 / 网课 / 2027版 / 讲义 / 北大港三角与向量冲刺满分讲义（全12册）。",
+      "keywords": [
+        "高中",
+        "网课",
+        "讲义",
+        "数学",
+        "北大港",
+        "三角函数",
+        "平面向量",
+        "冲刺满分"
+      ],
+      "categoryId": "type-senior-courses-2027",
+      "provider": "quark",
+      "shareUrl": "https://pan.quark.cn/s/0e932930163d",
+      "accessStatus": "verified",
+      "checkedOn": "2026-12-22",
+      "publishedAt": "2026-12-22T22:30:00+08:00",
+      "fileType": "folder"
+    },
+    {
+      "id": "hs-courses-2027-item-006",
+      "title": "【19】2027高三数学导学猫-圆锥曲线（by梦灵梦诗经）",
+      "description": "高中 / 网课 / 2027版 / 高三数学 / 导学猫圆锥曲线精研体系课（含讲义与正课/习题视频）。",
+      "keywords": [
+        "高中",
+        "高三",
+        "网课",
+        "数学",
+        "导学猫",
+        "北大港",
+        "圆锥曲线",
+        "精研体系课"
+      ],
+      "categoryId": "type-senior-courses-2027",
+      "provider": "quark",
+      "shareUrl": "https://pan.quark.cn/s/bac344be71a2",
+      "accessStatus": "verified",
+      "checkedOn": "2026-12-22",
+      "publishedAt": "2026-12-22T22:30:00+08:00",
+      "fileType": "folder"
+    },
+    {
+      "id": "hs-mocks-mock-item-001",
+      "title": "按省份分类（25-26全国30省高三全科）（by梦灵梦诗经）",
+      "description": "高中 / 模拟题与真题 / 模拟题 / 2025-2026学年全国各省市高三试卷合集（全科，按30个省份分类）。",
+      "keywords": [
+        "高中",
+        "高三",
+        "模拟题",
+        "试卷",
+        "全国30省",
+        "30省试卷",
+        "按省份分类",
+        "全科",
+        "2025",
+        "2026"
+      ],
+      "categoryId": "type-senior-mocks-mock",
+      "provider": "quark",
+      "shareUrl": "https://pan.quark.cn/s/f9bb1d2ba825",
+      "accessStatus": "verified",
+      "checkedOn": "2026-12-22",
+      "publishedAt": "2026-12-22T22:30:00+08:00",
       "fileType": "folder"
     }
   ]

@@ -85,4 +85,26 @@ describe("skill-growth entry", () => {
     const directLink = document.querySelector<HTMLAnchorElement>("a.skill-growth-direct-resource");
     expect(directLink?.getAttribute("href")).toBe(directResource.delivery?.shareUrl);
   });
+
+  it("hides empty internal triage bucket skill-calligraphy-mixed when its count is zero", () => {
+    const { rerender } = render(
+      <SkillGrowthPage
+        counts={{ "skill-calligraphy-mixed": 0 }}
+        onHome={vi.fn()}
+        onOpenCategories={vi.fn()}
+        onOpenResources={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText("混合资料待整理")).not.toBeInTheDocument();
+
+    rerender(
+      <SkillGrowthPage
+        counts={{ "skill-calligraphy-mixed": 2 }}
+        onHome={vi.fn()}
+        onOpenCategories={vi.fn()}
+        onOpenResources={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("混合资料待整理")).toBeVisible();
+  });
 });

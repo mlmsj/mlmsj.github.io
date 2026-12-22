@@ -37,15 +37,29 @@ describe("home category navigation", () => {
     expect(screen.getByRole("heading", { name: "AI 与数字科技" })).toBeVisible();
   });
 
-  it("keeps three concise hot-search entries and opens the high-school index", () => {
+  it("keeps six high-intent hot-search entries and routes them correctly", () => {
     const { container } = render(<App />);
     const hotSearch = container.querySelector<HTMLElement>(".home-hot-search");
     expect(hotSearch).not.toBeNull();
-    expect(within(hotSearch!).getAllByRole("button")).toHaveLength(3);
+    expect(within(hotSearch!).getAllByRole("button")).toHaveLength(6);
 
     fireEvent.click(within(hotSearch!).getByRole("button", { name: "高中课程" }));
 
     expect(window.location.pathname).toBe("/high-school/courses");
+  });
+
+  it.each([
+    ["四六级", "?q=%E5%9B%9B%E7%BA%A7"],
+    ["考研", "?q=%E8%80%83%E7%A0%94"],
+    ["考公", "?q=%E8%80%83%E5%85%AC"],
+  ])("routes hot-search %s to /resources search", (name, expectedSearch) => {
+    const { container } = render(<App />);
+    const hotSearch = container.querySelector<HTMLElement>(".home-hot-search");
+
+    fireEvent.click(within(hotSearch!).getByRole("button", { name }));
+
+    expect(window.location.pathname).toBe("/resources");
+    expect(window.location.search).toBe(expectedSearch);
   });
 
   it("opens the postgraduate course pilot as a separate subject index", () => {

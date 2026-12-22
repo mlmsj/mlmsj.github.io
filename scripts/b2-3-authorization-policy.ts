@@ -333,7 +333,7 @@ export const HS_RESOURCE_DETAIL_62_DELIVERY_IDS = new Map<string, string>([
 ]);
 
 export const HS_WORKBOOK_FIRST_ROUND_61_APPROVED_RESOURCE_IDS = Array.from(
-  { length: 61 },
+  { length: 66 },
   (_, index) => `hs-workbooks-first-round-2027-item-${String(index + 1).padStart(3, "0")}`,
 );
 
@@ -345,8 +345,31 @@ export const HS_WORKBOOK_FIRST_ROUND_61_DELIVERY_IDS = new Map<string, string>(
 );
 
 export const HS_WORKBOOK_SYNCHRONOUS_7_APPROVED_RESOURCE_IDS = Array.from(
-  { length: 7 },
+  { length: 9 },
   (_, index) => `hs-workbooks-synchronous-2027-item-${String(index + 1).padStart(3, "0")}`,
+);
+
+export const CATALOG_BATCH_20261222_EXTRA_13_APPROVED_RESOURCE_IDS = [
+  "jh-workbooks-xinsiwei-001",
+  "jh-workbooks-yuwen-yufa-001",
+  "jh-workbooks-zhongkao-yilun-shouce-001",
+  "jh-workbooks-lingpao-zhongkao-001",
+  "jh-workbooks-shijijinbang-001",
+  "jh-workbooks-xintixing-yuedu-001",
+  "hs-courses-2027-item-001",
+  "hs-courses-2027-item-002",
+  "hs-courses-2027-item-003",
+  "hs-courses-2027-item-004",
+  "hs-courses-2027-item-005",
+  "hs-courses-2027-item-006",
+  "hs-mocks-mock-item-001",
+] as const;
+
+export const CATALOG_BATCH_20261222_EXTRA_13_DELIVERY_IDS = new Map<string, string>(
+  CATALOG_BATCH_20261222_EXTRA_13_APPROVED_RESOURCE_IDS.map((resourceId) => [
+    resourceId,
+    `dlv-${resourceId}-quark-01`,
+  ]),
 );
 
 export const HS_WORKBOOK_SYNCHRONOUS_7_DELIVERY_IDS = new Map<string, string>(
@@ -878,6 +901,42 @@ export const B2_3_POLICIES = new Map<string, PublicProjectionPolicy>(
               status: "approved",
               evidenceRef: "docs/HS-WORKBOOK-SYNCHRONOUS-2027.md#公开链接核验",
               reviewedAt: "2026-11-16T23:50:00+08:00",
+            },
+          ],
+        },
+      ] as const;
+    }),
+    ...CATALOG_BATCH_20261222_EXTRA_13_APPROVED_RESOURCE_IDS.map((resourceId) => {
+      const deliveryId = CATALOG_BATCH_20261222_EXTRA_13_DELIVERY_IDS.get(resourceId);
+      if (!deliveryId) throw new Error(`Missing catalog batch 20261222 Delivery ID: ${resourceId}`);
+      return [
+        resourceId,
+        {
+          deliveryId,
+          browseState: "observed",
+          evidence: [
+            {
+              evidenceId: `auth-${resourceId}-resource-01`,
+              subjectType: "resource",
+              resourceId,
+              actionScope: ["display_metadata", "expose_share_link"],
+              audienceScope: ["public"],
+              platformScope: ["website"],
+              status: "approved",
+              evidenceRef: "docs/CATALOG-BATCH-20261222.md#公开链接核验",
+              reviewedAt: "2026-12-22T22:30:00+08:00",
+            },
+            {
+              evidenceId: `auth-${resourceId}-delivery-01`,
+              subjectType: "delivery",
+              resourceId,
+              deliveryId,
+              actionScope: ["expose_share_link"],
+              audienceScope: ["public"],
+              platformScope: ["website"],
+              status: "approved",
+              evidenceRef: "docs/CATALOG-BATCH-20261222.md#公开链接核验",
+              reviewedAt: "2026-12-22T22:30:00+08:00",
             },
           ],
         },

@@ -482,6 +482,32 @@ describe("static public manifest catalog", () => {
     expect(screen.queryByRole("button", { name: "复制提取码" })).not.toBeInTheDocument();
   });
 
+  it("extracts and displays a Baidu ?pwd= passcode automatically when passcode field is omitted", () => {
+    const baiduWithPwd = mapManifestRecordToResource({
+      ...syntheticRecord,
+      provider: "baidu",
+      shareUrl: "https://pan.baidu.com/s/fixture-only?pwd=8888",
+      passcode: undefined,
+    } as unknown as PublicManifestRecord);
+    render(<PublicDeliveryPanel resource={baiduWithPwd} />);
+    expect(screen.getByText("8888")).toBeVisible();
+    expect(screen.getByRole("button", { name: "复制提取码" })).toBeVisible();
+  });
+
+  it("renders and triggers the report-broken-link button when onReportIssue is passed", () => {
+    const onReportIssue = vi.fn();
+    render(
+      <PublicDeliveryPanel
+        resource={mapManifestRecordToResource(syntheticRecord)}
+        onReportIssue={onReportIssue}
+      />,
+    );
+    const reportBtn = screen.getByRole("button", { name: "链接打不开？点此反馈补链 →" });
+    expect(reportBtn).toBeVisible();
+    fireEvent.click(reportBtn);
+    expect(onReportIssue).toHaveBeenCalledOnce();
+  });
+
   it("keeps the existing local personal-data contract", () => {
     expect(MY_DATA_KEY).toBe("zhaowenguan.my.v1");
     const input = {

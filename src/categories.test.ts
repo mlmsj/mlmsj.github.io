@@ -44,7 +44,7 @@ describe("category data contract", () => {
       "domain-junior-textbooks",
       "type-junior-textbooks-math",
     ]);
-    expect(getChildCategories("domain-junior-workbooks")).toHaveLength(13);
+    expect(getChildCategories("domain-junior-workbooks")).toHaveLength(19);
     expect(getChildCategories("domain-junior-exams").map(({ id }) => id)).toEqual([
       "type-junior-exams-real",
       "type-junior-exams-mock",
